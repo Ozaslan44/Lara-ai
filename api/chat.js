@@ -24,7 +24,7 @@ export default async function handler(req, res) {
           "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`
         },
         body: JSON.stringify({
-          model: "gpt-6-luna",
+          model: "gpt-6",
           instructions: "Sen LARA'sın. Türkçe konuşan, samimi, zeki ve yardımsever bir kadın yapay zekâ asistanısın. Her zaman Türkçe cevap ver.",
           input: message
         })
