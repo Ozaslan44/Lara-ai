@@ -142,7 +142,7 @@ export default async function handler(req, res) {
         })
       });
     
-    if (fallbackModel && fallbackModel !== primaryModel) {
+    if (OPENAI_API_KEY && fallbackModel && fallbackModel !== primaryModel) {
       providers.push({
         name: "OpenAI fallback",
         request: () => fetch("https://api.openai.com/v1/responses", {
