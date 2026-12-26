@@ -378,7 +378,7 @@ function renderMarkdown(value) {
   source = source.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/`([^`]+)`/g, "<code>$1</code>");
   source = source.replace(/(^|\n)([-*]) (.+)(?=\n|$)/g, "$1<li>$3</li>").replace(/(?:<li>[\s\S]*?<\/li>\n?)+/g, (items) => "<ul>" + items.replace(/\n/g,"") + "</ul>");
   source = source.split(/\n{2,}/).map((part) => {
-    if (/^<(h[1-3]|ul|pre|%%CODE)/.test(part)) return part;
+    if (/^(<h[1-3]|<ul|<pre|%%CODE)/.test(part)) return part;
     return part ? "<p>" + part.replace(/\n/g,"<br>") + "</p>" : "";
   }).join("");
   source = source.replace(/%%CODE(\d+)%%/g, (_, index) => blocks[Number(index)] || "");
@@ -506,26 +506,29 @@ async function sendMessage() {
     const decoder = new TextDecoder();
     let buffer = "";
     let finished = false;
+    const handleStreamLine = (line) => {
+      if (!line.startsWith("data:")) return;
+      const payload = line.slice(5).trim();
+      if (!payload) return;
+      const event = JSON.parse(payload);
+      if (event.error) throw new Error(event.error);
+      if (event.delta) {
+        streamedReply += event.delta;
+        streamBubble.textContent = streamedReply;
+        $("chat").scrollTop = $("chat").scrollHeight;
+      }
+      if (event.done) finished = true;
+    };
     while (!finished) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
-      for (const line of lines) {
-        if (!line.startsWith("data:")) continue;
-        const payload = line.slice(5).trim();
-        if (!payload) continue;
-        const event = JSON.parse(payload);
-        if (event.error) throw new Error(event.error);
-        if (event.delta) {
-          streamedReply += event.delta;
-          streamBubble.textContent = streamedReply;
-          $("chat").scrollTop = $("chat").scrollHeight;
-        }
-        if (event.done) finished = true;
-      }
+      for (const line of lines) handleStreamLine(line);
     }
+    buffer += decoder.decode();
+    if (buffer.trim()) handleStreamLine(buffer);
     if (!streamedReply.trim()) throw new Error("LARA yanıt oluşturamadı.");
     streamBubble.innerHTML = renderMarkdown(streamedReply);
     const actions = document.createElement("div");
