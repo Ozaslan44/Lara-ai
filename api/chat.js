@@ -200,12 +200,43 @@ export default async function handler(req, res) {
     if (typeof res.flushHeaders === "function") res.flushHeaders();
 
     let reply = "";
-    const reader = aiResponse.body.getReader();
+    let reader = aiResponse.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
-    while (true) {
+    streamLoop: while (true) {
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done) {
+        if (!reply.trim() && provider === "openai" && GEMINI_API_KEY) {
+          console.warn("OpenAI stream ended without text; switching to Gemini.");
+          provider = "gemini";
+          const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+          const fallback = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/" +
+              encodeURIComponent(model) + ":streamGenerateContent?alt=sse",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: SYSTEM_PROMPT + memoryText }] },
+                contents: history.map((item) => ({
+                  role: item.role === "assistant" ? "model" : "user",
+                  parts: [{ text: item.content }]
+                })),
+                generationConfig: { maxOutputTokens: 1200 }
+              })
+            }
+          );
+          if (!fallback.ok) {
+            const detail = await fallback.text().catch(() => "");
+            console.error("Gemini provider failed:", fallback.status, detail.slice(0, 700));
+            throw new Error("OpenAI kotası dolu; Gemini yedeği de hata verdi (" + fallback.status + ").");
+          }
+          reader = fallback.body.getReader();
+          buffer = "";
+          continue streamLoop;
+        }
+        break;
+      }
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
@@ -228,8 +259,38 @@ export default async function handler(req, res) {
         if (textDelta) {
           reply += textDelta;
           res.write("data: " + JSON.stringify({ delta: textDelta }) + "\n\n");
-        } else if (event.type === "error" || event.type === "response.failed") {
-          throw new Error(event.error?.message || event.response?.error?.message || "Yanıt oluşturulurken hata oluştu.");
+        } else if (event.type === "error" || event.type === "response.failed" || event.error || event.response?.error) {
+          const streamError = event.error?.message || event.response?.error?.message || "Yanıt oluşturulurken hata oluştu.";
+          if (provider === "openai" && !reply && GEMINI_API_KEY) {
+            console.warn("OpenAI stream error before first token; switching to Gemini:", streamError);
+            provider = "gemini";
+            const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+            const fallback = await fetch(
+              "https://generativelanguage.googleapis.com/v1beta/models/" +
+                encodeURIComponent(model) + ":streamGenerateContent?alt=sse",
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+                body: JSON.stringify({
+                  systemInstruction: { parts: [{ text: SYSTEM_PROMPT + memoryText }] },
+                  contents: history.map((item) => ({
+                    role: item.role === "assistant" ? "model" : "user",
+                    parts: [{ text: item.content }]
+                  })),
+                  generationConfig: { maxOutputTokens: 1200 }
+                })
+              }
+            );
+            if (!fallback.ok) {
+              const detail = await fallback.text().catch(() => "");
+              console.error("Gemini provider failed:", fallback.status, detail.slice(0, 700));
+              throw new Error("OpenAI akış hatası; Gemini yedeği de hata verdi (" + fallback.status + ").");
+            }
+            reader = fallback.body.getReader();
+            buffer = "";
+            continue streamLoop;
+          }
+          throw new Error(streamError);
         }
       }
     }
