@@ -1,166 +1,169 @@
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY;
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+
+const SYSTEM_PROMPT = [
+  "Sen LARA'sın: Türkçe konuşan, doğal, sıcak, zeki ve güvenilir bir yapay zekâ asistanısın.",
+  "Kullanıcının dilinde cevap ver. Kısa ve anlaşılır ol; gerektiğinde ayrıntılandır.",
+  "Bilmediğin şeyleri uydurma. Güncel bilgi gerektiğinde güncelliğini açıkça belirt.",
+  "Kullanıcının kayıtlı anılarını yalnızca ilgili olduklarında kullan ve hassas bilgileri gereksiz yere tekrar etme.",
+  "Kullanıcı açıkça istemedikçe onun adına dış sistemlerde işlem yaptığını iddia etme."
+].join("\n");
+
+function sendError(res, status, error) {
+  return res.status(status).json({ error });
+}
+
+async function supabaseFetch(path, token, options = {}) {
+  const response = await fetch(SUPABASE_URL + path, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+  return response;
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Method not allowed"
-    });
+    res.setHeader("Allow", "POST");
+    return sendError(res, 405, "Bu istek yöntemi desteklenmiyor.");
+  }
+
+  if (!SUPABASE_URL || !SUPABASE_KEY || !OPENAI_API_KEY) {
+    return sendError(res, 500, "Sunucu ayarları eksik. Vercel ortam değişkenlerini kontrol et.");
   }
 
   try {
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseKey = process.env.SUPABASE_ANON_KEY;
-    const openaiKey = process.env.OPENAI_API_KEY;
+    const authHeader = req.headers.authorization || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!token) return sendError(res, 401, "Oturum açmalısın.");
 
-    if (!supabaseUrl || !supabaseKey || !openaiKey) {
-      return res.status(500).json({
-        error: "Sunucu ortam değişkenleri eksik."
-      });
+    const authResponse = await fetch(SUPABASE_URL + "/auth/v1/user", {
+      headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + token }
+    });
+    if (!authResponse.ok) return sendError(res, 401, "Oturum süresi dolmuş. Yeniden giriş yap.");
+    const user = await authResponse.json();
+
+    const body = req.body || {};
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    const conversationId = typeof body.conversation_id === "string" ? body.conversation_id : "";
+
+    if (!message) return sendError(res, 400, "Mesaj boş olamaz.");
+    if (message.length > 12000) return sendError(res, 413, "Mesaj çok uzun. Lütfen kısalt.");
+    if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return sendError(res, 400, "Geçerli bir sohbet seç.");
+
+    const conversationResponse = await supabaseFetch(
+      "/rest/v1/conversations?id=eq." + encodeURIComponent(conversationId) + "&select=id,title",
+      token
+    );
+    if (!conversationResponse.ok) return sendError(res, 403, "Sohbete erişilemiyor.");
+    const conversations = await conversationResponse.json();
+    if (!conversations.length) return sendError(res, 404, "Sohbet bulunamadı.");
+
+    const saveResponse = await supabaseFetch("/rest/v1/messages", token, {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({
+        conversation_id: conversationId,
+        user_id: user.id,
+        role: "user",
+        content: message
+      })
+    });
+    if (!saveResponse.ok) {
+      const detail = await saveResponse.text();
+      console.error("Supabase message insert failed:", detail);
+      return sendError(res, 500, "Mesaj kaydedilemedi. Veritabanı izinlerini kontrol et.");
     }
 
-    const authHeader = req.headers.authorization || "";
-    const token = authHeader.startsWith("Bearer ")
-      ? authHeader.slice(7)
+    const [historyResponse, memoryResponse] = await Promise.all([
+      supabaseFetch(
+        "/rest/v1/messages?conversation_id=eq." + encodeURIComponent(conversationId) +
+        "&select=role,content,created_at&order=created_at.desc&limit=20",
+        token
+      ),
+      supabaseFetch(
+        "/rest/v1/memories?select=content,category&order=updated_at.desc&limit=20",
+        token
+      )
+    ]);
+
+    if (!historyResponse.ok) {
+      console.error("History read failed:", await historyResponse.text());
+      return sendError(res, 500, "Sohbet geçmişi okunamadı.");
+    }
+
+    const history = (await historyResponse.json()).reverse();
+    let memories = [];
+    if (memoryResponse.ok) memories = await memoryResponse.json();
+
+    const memoryText = memories.length
+      ? "\nKULLANICININ KAYITLI NOTLARI:\n" + memories.map((m) => "- [" + (m.category || "genel") + "] " + m.content).join("\n")
       : "";
 
-    if (!token) {
-      return res.status(401).json({
-        error: "Giriş yapmalısın."
-      });
+    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + OPENAI_API_KEY
+      },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || "gpt-6-luna",
+        instructions: SYSTEM_PROMPT + memoryText,
+        input: history.map((item) => ({
+          role: item.role === "assistant" ? "assistant" : "user",
+          content: item.content
+        })),
+        max_output_tokens: 1200
+      })
+    });
+
+    const aiData = await aiResponse.json();
+    if (!aiResponse.ok) {
+      console.error("OpenAI API error:", aiResponse.status, aiData);
+      return sendError(res, 502, aiData.error?.message || "Yapay zekâ servisine bağlanılamadı.");
     }
 
-    const userResponse = await fetch(
-      `${supabaseUrl}/auth/v1/user`,
-      {
-        headers: {
-          apikey: supabaseKey,
-          Authorization: `Bearer ${token}`
-        }
-      }
-    );
-
-    if (!userResponse.ok) {
-      return res.status(401).json({
-        error: "Oturum geçersiz. Tekrar giriş yap."
-      });
-    }
-
-    const user = await userResponse.json();
-    const { message, conversation_id } = req.body || {};
-
-    if (typeof message !== "string" || !message.trim()) {
-      return res.status(400).json({
-        error: "Mesaj boş olamaz."
-      });
-    }
-
-    if (
-      typeof conversation_id !== "string" ||
-      !conversation_id.trim()
-    ) {
-      return res.status(400).json({
-        error: "Sohbet kimliği eksik."
-      });
-    }
-
-    const conversationResponse = await fetch(
-      `${supabaseUrl}/rest/v1/conversations?id=eq.${encodeURIComponent(conversation_id)}&select=id`,
-      {
-        headers: {
-          apikey: supabaseKey,
-          Authorization: `Bearer ${token}`
-        }
-      }
-    );
-
-    if (!conversationResponse.ok) {
-      return res.status(403).json({
-        error: "Sohbete erişilemiyor."
-      });
-    }
-
-    const conversations = await conversationResponse.json();
-
-    if (!conversations.length) {
-      return res.status(403).json({
-        error: "Sohbet bulunamadı veya erişim iznin yok."
-      });
-    }
-
-    async function saveMessage(role, content) {
-      const result = await fetch(
-        `${supabaseUrl}/rest/v1/messages`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: supabaseKey,
-            Authorization: `Bearer ${token}`,
-            Prefer: "return=minimal"
-          },
-          body: JSON.stringify({
-            conversation_id,
-            user_id: user.id,
-            role,
-            content
-          })
-        }
-      );
-
-      if (!result.ok) {
-        throw new Error("Mesaj veritabanına kaydedilemedi.");
-      }
-    }
-
-    await saveMessage("user", message.trim());
-
-    const response = await fetch(
-      "https://api.openai.com/v1/responses",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${openaiKey}`
-        },
-        body: JSON.stringify({
-          model: "gpt-6-luna",
-          instructions: "Sen LARA'sın. Türkçe konuşan, samimi, zeki ve yardımsever bir yapay zekâ asistanısın.",
-          input: message.trim()
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error("OpenAI API error:", response.status, data);
-      return res.status(502).json({
-        error: data.error?.message || "OpenAI bağlantı hatası."
-      });
-    }
-
-    const reply = (data.output || [])
-      .flatMap(item => item.content || [])
-      .filter(item => item.type === "output_text")
-      .map(item => item.text)
+    const reply = aiData.output_text || (aiData.output || [])
+      .flatMap((item) => item.content || [])
+      .filter((item) => item.type === "output_text")
+      .map((item) => item.text)
       .join("\n");
 
-    if (!reply) {
-      return res.status(502).json({
-        error: "LARA yanıt oluşturamadı."
-      });
+    if (!reply) return sendError(res, 502, "LARA yanıt oluşturamadı.");
+
+    const assistantSave = await supabaseFetch("/rest/v1/messages", token, {
+      method: "POST",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({
+        conversation_id: conversationId,
+        user_id: user.id,
+        role: "assistant",
+        content: reply
+      })
+    });
+    if (!assistantSave.ok) {
+      console.error("Assistant message save failed:", await assistantSave.text());
+      return sendError(res, 500, "Yanıt üretildi ancak geçmişe kaydedilemedi.");
     }
 
-    await saveMessage("assistant", reply);
+    await supabaseFetch(
+      "/rest/v1/conversations?id=eq." + encodeURIComponent(conversationId),
+      token,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ updated_at: new Date().toISOString() })
+      }
+    );
 
-    return res.status(200).json({
-      reply
-    });
-
+    return res.status(200).json({ reply });
   } catch (error) {
-    console.error("LARA server error:", error);
-
-    return res.status(500).json({
-      error: "Sunucu veya veritabanı hatası."
-    });
+    console.error("LARA API error:", error);
+    return sendError(res, 500, "Beklenmeyen bir sunucu hatası oluştu.");
   }
 }
