@@ -216,7 +216,7 @@ export default async function handler(req, res) {
           const { value, done: streamDone } = await reader.read();
           if (streamDone) break;
           buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\\n");
+          const lines = buffer.split("\n");
           buffer = lines.pop() || "";
 
           for (const line of lines) {
@@ -247,7 +247,7 @@ export default async function handler(req, res) {
                 if (typeof res.flushHeaders === "function") res.flushHeaders();
                 streamStarted = true;
               }
-              res.write("data: " + JSON.stringify({ delta: textDelta }) + "\\n\\n");
+              res.write("data: " + JSON.stringify({ delta: textDelta }) + "\n\n");
             }
             if (event.type === "response.completed" || event.choices?.[0]?.finish_reason) done = true;
           }
