@@ -175,7 +175,7 @@ export default async function handler(req, res) {
             Authorization: "Bearer " + GEMINI_API_KEY
           },
           body: JSON.stringify({
-            model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+            model: process.env.GEMINI_MODEL || "gemini-helium",
             messages: [
               { role: "system", content: SYSTEM_PROMPT + memoryText },
               ...history.map((item) => ({
