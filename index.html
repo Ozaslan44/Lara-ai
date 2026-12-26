@@ -405,6 +405,8 @@ function cleanTextForSpeech(text) {
     .replace(/~~(.*?)~~/gs, "$1")
     // Strip emoji and pictographic symbols so they are not read aloud by Android TTS.
     .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, " ")
+    // Strip any leftover Markdown punctuation so Android TTS does not read symbols aloud.
+    .replace(/[*_#~|]/g, " ")
     .replace(/[\t ]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -444,7 +446,6 @@ $("micBtn").addEventListener("click", async () => {
     recognition.continuous = false;
     recognition.onstart = () => {
       $("micBtn").textContent = "🔴";
-      $("micBtn").disabled = false;
       toast("Dinliyorum…");
     };
     recognition.onresult = (event) => {
