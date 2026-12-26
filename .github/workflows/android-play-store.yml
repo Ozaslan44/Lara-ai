@@ -39,7 +39,7 @@ jobs:
       - name: Create Capacitor Android project
         run: |
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3 sharp
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/assets@4 sharp
           mkdir -p www assets
           cat > www/index.html <<'EOF'
           <!doctype html>
