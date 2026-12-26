@@ -146,7 +146,7 @@ export default async function handler(req, res) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\\n");
+      const lines = buffer.split("\n");
       buffer = lines.pop() || "";
       for (const line of lines) {
         if (!line.startsWith("data:")) continue;
@@ -156,7 +156,7 @@ export default async function handler(req, res) {
         try { event = JSON.parse(payload); } catch { continue; }
         if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
           reply += event.delta;
-          res.write("data: " + JSON.stringify({ delta: event.delta }) + "\\n\\n");
+          res.write("data: " + JSON.stringify({ delta: event.delta }) + "\n\n");
         } else if (event.type === "error" || event.type === "response.failed") {
           throw new Error(event.error?.message || event.response?.error?.message || "Yanıt oluşturulurken hata oluştu.");
         }
@@ -190,12 +190,12 @@ export default async function handler(req, res) {
       }
     );
 
-    res.write("data: " + JSON.stringify({ done: true }) + "\\n\\n");
+    res.write("data: " + JSON.stringify({ done: true }) + "\n\n");
     return res.end();
   } catch (error) {
     console.error("LARA API error:", error);
     if (res.headersSent) {
-      res.write("data: " + JSON.stringify({ error: error.message || "Yanıt sırasında hata oluştu." }) + "\\n\\n");
+      res.write("data: " + JSON.stringify({ error: error.message || "Yanıt sırasında hata oluştu." }) + "\n\n");
       return res.end();
     }
     return sendError(res, 500, error.message || "Beklenmeyen bir sunucu hatası oluştu.");
