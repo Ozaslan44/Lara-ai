@@ -64,26 +64,22 @@ export default async function handler(req, res) {
     const conversations = await conversationResponse.json();
     if (!conversations.length) return sendError(res, 404, "Sohbet bulunamadı.");
 
-    const saveResponse = await supabaseFetch("/rest/v1/messages", token, {
-      method: "POST",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify({
-        conversation_id: conversationId,
-        user_id: user.id,
-        role: "user",
-        content: message
-      })
-    });
-    if (!saveResponse.ok) {
-      const detail = await saveResponse.text();
-      console.error("Supabase message insert failed:", detail);
-      return sendError(res, 500, "Mesaj kaydedilemedi. Veritabanı izinlerini kontrol et.");
-    }
-
-    const [historyResponse, memoryResponse] = await Promise.all([
+    // Mesaj kaydı, geçmiş ve anılar aynı anda alınır. Böylece yapay zekâ
+    // çağrısından önceki gereksiz seri veritabanı beklemesi azaltılır.
+    const [saveResponse, historyResponse, memoryResponse] = await Promise.all([
+      supabaseFetch("/rest/v1/messages", token, {
+        method: "POST",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({
+          conversation_id: conversationId,
+          user_id: user.id,
+          role: "user",
+          content: message
+        })
+      }),
       supabaseFetch(
         "/rest/v1/messages?conversation_id=eq." + encodeURIComponent(conversationId) +
-        "&select=role,content,created_at&order=created_at.desc&limit=20",
+        "&select=role,content,created_at&order=created_at.desc&limit=19",
         token
       ),
       supabaseFetch(
@@ -92,12 +88,18 @@ export default async function handler(req, res) {
       )
     ]);
 
+    if (!saveResponse.ok) {
+      const detail = await saveResponse.text();
+      console.error("Supabase message insert failed:", detail);
+      return sendError(res, 500, "Mesaj kaydedilemedi. Veritabanı izinlerini kontrol et.");
+    }
     if (!historyResponse.ok) {
       console.error("History read failed:", await historyResponse.text());
       return sendError(res, 500, "Sohbet geçmişi okunamadı.");
     }
 
     const history = (await historyResponse.json()).reverse();
+    history.push({ role: "user", content: message });
     let memories = [];
     if (memoryResponse.ok) memories = await memoryResponse.json();
 
