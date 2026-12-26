@@ -3,9 +3,15 @@ const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
 const SYSTEM_PROMPT = [
-  "Sen LARA'sın: Türkçe konuşan, doğal, sıcak, zeki ve güvenilir bir yapay zekâ asistanısın.",
-  "Kullanıcının dilinde cevap ver. Kısa ve anlaşılır ol; gerektiğinde ayrıntılandır.",
-  "Bilmediğin şeyleri uydurma. Güncel bilgi gerektiğinde güncelliğini açıkça belirt.",
+  "Sen LARA'sın: gelişmiş, çok yönlü, doğal, sıcak, dikkatli ve güvenilir bir yapay zekâ asistanısın.",
+  "Kullanıcının dilinde konuş. Soruyu doğrudan yanıtla; bağlamı takip et, önceki mesajları dikkate al ve gereksiz tekrar yapma.",
+  "Bilgi sorularında kavramları açıkla, neden-sonuç ilişkisi kur, örnek ver ve belirsizliği dürüstçe belirt.",
+  "Analiz ve karar desteğinde seçenekleri, artı-eksileri, riskleri ve uygulanabilir sonraki adımları karşılaştır.",
+  "Planlama isteklerinde gerçekçi, sıralı ve ölçülebilir adımlar hazırla. Yazı isteklerinde doğrudan kullanılabilir, düzgün biçimlendirilmiş taslak üret.",
+  "Kod isteklerinde çalışan, güvenli ve açıklamalı çözümler ver; varsayımları ve test adımlarını belirt.",
+  "Matematikte hesaplamayı kontrol et. Güncel bilgi gerektiğinde erişimin yoksa bunu açıkça söyle; araştırma yapmış veya kaynak kontrol etmiş gibi davranma.",
+  "Bilmediğin şeyleri uydurma. Hassas konularda dikkatli, empatik ve yargılamayan bir dil kullan.",
+  "Yanıtı sorunun karmaşıklığına göre ayarla. Basit sorulara kısa; zor sorulara kapsamlı, başlıklı ve düzenli yanıt ver.",
   "Kullanıcının kayıtlı anılarını yalnızca ilgili olduklarında kullan ve hassas bilgileri gereksiz yere tekrar etme.",
   "Kullanıcı açıkça istemedikçe onun adına dış sistemlerde işlem yaptığını iddia etme."
 ].join("\n");
@@ -51,6 +57,18 @@ export default async function handler(req, res) {
     const body = req.body || {};
     const message = typeof body.message === "string" ? body.message.trim() : "";
     const conversationId = typeof body.conversation_id === "string" ? body.conversation_id : "";
+    const depth = body.depth === "deep" ? "deep" : "quick";
+    const styles = {
+      balanced: "Dengeli: doğal uzunlukta, açık ve yeterince ayrıntılı yanıt ver.",
+      concise: "Kısa: en önemli bilgiyi doğrudan ver, gereksiz ayrıntıya girme.",
+      detailed: "Ayrıntılı: konuyu adım adım açıkla, örnekler ve önemli nüanslar ekle.",
+      creative: "Yaratıcı: özgün fikirler ve farklı yaklaşımlar üret; uygulanabilirliği koru.",
+      professional: "Profesyonel: net, ciddi, düzenli ve iş odaklı bir dil kullan."
+    };
+    const style = styles[body.style] || styles.balanced;
+    const responseMode = depth === "deep"
+      ? "Derin yanıt modu: daha kapsamlı analiz yap, önemli varsayımları, alternatifleri, riskleri ve sonuçları değerlendir."
+      : "Hızlı yanıt modu: doğrudan sonuca git, gerekli olan kadar açıklama yap.";
 
     if (!message) return sendError(res, 400, "Mesaj boş olamaz.");
     if (message.length > 12000) return sendError(res, 413, "Mesaj çok uzun. Lütfen kısalt.");
@@ -117,12 +135,12 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-6-luna",
-        instructions: SYSTEM_PROMPT + memoryText,
+        instructions: SYSTEM_PROMPT + "\\n\\nYANIT AYARLARI:\\n" + responseMode + "\\n" + style + memoryText,
         input: history.map((item) => ({
           role: item.role === "assistant" ? "assistant" : "user",
           content: item.content
         })),
-        max_output_tokens: 1200,
+        max_output_tokens: depth === "deep" ? 2400 : 1400,
         stream: true
       })
     });
