@@ -321,6 +321,7 @@ async function createConversation() {
   currentConversation = data.id;
   $("currentTitle").textContent = "Yeni sohbet";
   $("chat").replaceChildren();
+  showWelcome();
   await loadConversations();
   $("message").focus();
 }
@@ -374,7 +375,7 @@ function renderMarkdown(value) {
     return '%%CODE' + (blocks.length - 1) + '%%';
   });
   source = source.replace(/^### (.+)$/gm, "<h3>$1</h3>").replace(/^## (.+)$/gm, "<h2>$1</h2>").replace(/^# (.+)$/gm, "<h1>$1</h1>");
-  source = source.replace(/**(.+?)**/g, "<strong>$1</strong>").replace(/*(.+?)*/g, "<em>$1</em>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  source = source.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>").replace(/`([^`]+)`/g, "<code>$1</code>");
   source = source.replace(/(^|\n)([-*]) (.+)(?=\n|$)/g, "$1<li>$3</li>").replace(/(?:<li>[\s\S]*?<\/li>\n?)+/g, (items) => "<ul>" + items.replace(/\n/g,"") + "</ul>");
   source = source.split(/\n{2,}/).map((part) => {
     if (/^<(h[1-3]|ul|pre|%%CODE)/.test(part)) return part;
@@ -462,7 +463,9 @@ async function sendMessage() {
       console.error("Quick greeting save failed:", error);
     } finally {
       busy = false;
-      $("sendBtn").disabled = false;
+      activeAbortController = null;
+      $("sendBtn").classList.remove("hidden");
+      $("stopBtn").classList.add("hidden");
       input.focus();
     }
     return;
