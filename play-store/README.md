@@ -35,3 +35,27 @@ Keystore dosyasını ve parolalarını depoya, sohbete veya kaynak koda koymayı
 - Uygulamanın Google incelemesinden geçmesi.
 
 Bu depo değişiklikleri tek başına uygulamayı Play Store'da yayımlamaz. Play Console hesabı, imzalı AAB, mağaza bilgileri ve Google onayı gerekir.
+
+## Taslak Google Play mağaza metni
+
+**Kısa açıklama**
+
+Türkçe yapay zekâ asistanın. Sor, öğren, yaz ve fikirlerini geliştir.
+
+**Uzun açıklama**
+
+LARA, günlük işlerinde yardımcı olmak için tasarlanmış Türkçe yapay zekâ asistanıdır.
+
+- Sorularına anlaşılır yanıtlar al.
+- Metin yazma, düzenleme ve fikir geliştirme çalışmalarında yardım al.
+- Karmaşık konuları adım adım öğren.
+- Hesabınla giriş yaparak sohbet geçmişine ve kayıtlı notlarına eriş.
+- Desteklenen Android cihazlarda sesli giriş ve sesli yanıt özelliklerini kullan.
+
+Yapay zekâ yanıtları hatalı veya eksik olabilir. Önemli kararlar için bilgileri güvenilir kaynaklardan doğrula.
+
+Bu metin mağaza taslağıdır; uygulamanın gerçek cihaz testleri ve gizlilik beyanları tamamlandıktan sonra son hâline getirilmelidir.
+
+## Google Play hesap ve test koşulları
+
+Google'ın güncel yardım sayfasına göre Play Console tam dağıtım geliştirici kaydı tek seferlik 25 ABD dolarıdır; kimlik ve iletişim doğrulamaları da gerekir. Yeni kişisel geliştirici hesaplarında (13 Kasım 2023 sonrası açılanlar) üretim yayınına başvurmadan önce en az 12 test kullanıcısının kapalı teste kesintisiz 14 gün katılması gerekir. Hesap türüne ve açılış tarihine göre gereklilikler değişebilir.
