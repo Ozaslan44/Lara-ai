@@ -187,7 +187,7 @@ async function startApp(user) {
   if (!currentConversation) await createConversation();
 }
 async function loadConversations() {
-  const { data, error } = await supabase.from("conversations").select("id,title,updated_at").order("updated_at", { ascending: false }).limit(50);
+  const { data, error } = await supabase.from("conversations").select("id,title,updated_at").order("updated_at", { ascending: false });
   if (error) throw error;
   $("conversationList").replaceChildren();
   (data || []).forEach((conversation) => {
@@ -215,7 +215,7 @@ async function openConversation(id) {
   if (cError) return toast("Sohbet açılamadı.");
   $("currentTitle").textContent = conversation.title || "Sohbet";
   $("chat").replaceChildren();
-  const { data, error } = await supabase.from("messages").select("role,content").eq("conversation_id", id).order("created_at", { ascending: true }).limit(100);
+  const { data, error } = await supabase.from("messages").select("role,content").eq("conversation_id", id).order("created_at", { ascending: true });
   if (error) return toast("Sohbet geçmişi yüklenemedi.");
   if (!data.length) showWelcome();
   data.forEach((item) => addMessage(item.content, item.role));
