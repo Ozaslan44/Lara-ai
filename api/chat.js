@@ -183,6 +183,21 @@ export default async function handler(req, res) {
       }
     }
 
+    // Flush a final SSE event that may arrive without a trailing newline.
+    buffer += decoder.decode();
+    if (buffer.startsWith("data:")) {
+      const payload = buffer.slice(5).trim();
+      if (payload && payload !== "[DONE]") {
+        let event;
+        try { event = JSON.parse(payload); } catch { event = null; }
+        if (event?.type === "response.output_text.delta" && typeof event.delta === "string") {
+          reply += event.delta;
+          res.write("data: " + JSON.stringify({ delta: event.delta }) + "\n\n");
+        } else if (event?.type === "error" || event?.type === "response.failed") {
+          throw new Error(event.error?.message || event.response?.error?.message || "Yanıt oluşturulurken hata oluştu.");
+        }
+      }
+    }
     if (!reply.trim()) throw new Error("LARA yanıt oluşturamadı.");
 
     const assistantSave = await supabaseFetch("/rest/v1/messages", token, {
