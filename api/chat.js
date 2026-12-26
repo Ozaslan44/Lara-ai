@@ -93,7 +93,7 @@ export default async function handler(req, res) {
 
     const historyResponse = await supabaseFetch(
       "/rest/v1/messages?conversation_id=eq." + encodeURIComponent(conversationId) +
-      "&select=role,content,created_at&order=created_at.desc&limit=19",
+      "&select=role,content,created_at&order=created_at.desc&limit=40",
       token
     );
     if (!historyResponse.ok) {
