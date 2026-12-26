@@ -72,6 +72,7 @@ input:focus,textarea:focus{border-color:var(--purple)}
 @media(max-width:720px){
 #app{grid-template-columns:1fr}
 .sidebar{display:none}
+.sidebar.open{display:flex;position:fixed;z-index:20;inset:0 auto 0 0;width:min(86vw,310px);box-shadow:20px 0 60px #0009}
 .topbar{height:56px;padding:0 14px}
 #chat{padding:18px 14px}
 .welcome{margin-top:10vh}
@@ -95,7 +96,7 @@ input:focus,textarea:focus{border-color:var(--purple)}
   </div>
 </section>
 <section id="app" class="hidden">
-  <aside class="sidebar">
+  <aside id="sidebar" class="sidebar">
     <div class="side-brand"><div class="brand-mark">💜</div><strong>LARA AI</strong></div>
     <button id="newChat" class="new-chat">＋ Yeni sohbet</button>
     <div class="side-heading">SOHBETLERİN</div>
@@ -107,7 +108,7 @@ input:focus,textarea:focus{border-color:var(--purple)}
     </div>
   </aside>
   <main class="main">
-    <header class="topbar"><strong id="currentTitle">Yeni sohbet</strong><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlar">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
+    <header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button id="mobileHistory" class="icon-btn" title="Sohbet geçmişi">☰</button><strong id="currentTitle">Yeni sohbet</strong></div><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlar">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
     <div id="chat" aria-live="polite">
       <div class="welcome"><div class="brand-mark">💜</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p></div>
     </div>
@@ -209,6 +210,7 @@ async function createConversation() {
 }
 async function openConversation(id) {
   currentConversation = id;
+  $("sidebar").classList.remove("open");
   const { data: conversation, error: cError } = await supabase.from("conversations").select("title").eq("id", id).single();
   if (cError) return toast("Sohbet açılamadı.");
   $("currentTitle").textContent = conversation.title || "Sohbet";
@@ -285,6 +287,7 @@ async function sendMessage() {
 }
 $("sendBtn").addEventListener("click", sendMessage);
 $("newChat").addEventListener("click", () => createConversation().catch((e) => toast(e.message)));
+$("mobileHistory").addEventListener("click", () => $("sidebar").classList.toggle("open"));
 $("mobileNewChat").addEventListener("click", () => createConversation().catch((e) => toast(e.message)));
 $("message").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
