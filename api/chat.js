@@ -66,7 +66,9 @@ export default async function handler(req, res) {
 
     // Mesaj kaydı, geçmiş ve anılar aynı anda alınır. Böylece yapay zekâ
     // çağrısından önceki gereksiz seri veritabanı beklemesi azaltılır.
-    const [saveResponse, historyResponse, memoryResponse] = await Promise.all([
+    // Önce kullanıcı mesajını kaydet. Geçmiş sorgusu bundan sonra çalıştığı için
+    // aynı mesajın sorguya girip bir kez daha elle eklenmesi engellenir.
+    const [saveResponse, memoryResponse] = await Promise.all([
       supabaseFetch("/rest/v1/messages", token, {
         method: "POST",
         headers: { Prefer: "return=minimal" },
@@ -78,11 +80,6 @@ export default async function handler(req, res) {
         })
       }),
       supabaseFetch(
-        "/rest/v1/messages?conversation_id=eq." + encodeURIComponent(conversationId) +
-        "&select=role,content,created_at&order=created_at.desc&limit=19",
-        token
-      ),
-      supabaseFetch(
         "/rest/v1/memories?select=content,category&order=updated_at.desc&limit=20",
         token
       )
@@ -93,13 +90,18 @@ export default async function handler(req, res) {
       console.error("Supabase message insert failed:", detail);
       return sendError(res, 500, "Mesaj kaydedilemedi. Veritabanı izinlerini kontrol et.");
     }
+
+    const historyResponse = await supabaseFetch(
+      "/rest/v1/messages?conversation_id=eq." + encodeURIComponent(conversationId) +
+      "&select=role,content,created_at&order=created_at.desc&limit=19",
+      token
+    );
     if (!historyResponse.ok) {
       console.error("History read failed:", await historyResponse.text());
       return sendError(res, 500, "Sohbet geçmişi okunamadı.");
     }
 
     const history = (await historyResponse.json()).reverse();
-    history.push({ role: "user", content: message });
     let memories = [];
     if (memoryResponse.ok) memories = await memoryResponse.json();
 
