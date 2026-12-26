@@ -334,26 +334,29 @@ async function sendMessage() {
     const decoder = new TextDecoder();
     let buffer = "";
     let finished = false;
+    const handleStreamLine = (line) => {
+      if (!line.startsWith("data:")) return;
+      const payload = line.slice(5).trim();
+      if (!payload) return;
+      const event = JSON.parse(payload);
+      if (event.error) throw new Error(event.error);
+      if (event.delta) {
+        streamedReply += event.delta;
+        streamBubble.textContent = streamedReply;
+        $("chat").scrollTop = $("chat").scrollHeight;
+      }
+      if (event.done) finished = true;
+    };
     while (!finished) {
       const { value, done } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
-      for (const line of lines) {
-        if (!line.startsWith("data:")) continue;
-        const payload = line.slice(5).trim();
-        if (!payload) continue;
-        const event = JSON.parse(payload);
-        if (event.error) throw new Error(event.error);
-        if (event.delta) {
-          streamedReply += event.delta;
-          streamBubble.textContent = streamedReply;
-          $("chat").scrollTop = $("chat").scrollHeight;
-        }
-        if (event.done) finished = true;
-      }
+      for (const line of lines) handleStreamLine(line);
     }
+    buffer += decoder.decode();
+    if (buffer.trim()) handleStreamLine(buffer);
     if (!streamedReply.trim()) throw new Error("LARA yanıt oluşturamadı.");
     speak(streamedReply);
     if ($("currentTitle").textContent === "Yeni sohbet") {
@@ -418,67 +421,61 @@ function speak(text) {
   if (turkishVoice) utterance.voice = turkishVoice;
   window.speechSynthesis.speak(utterance);
 }
-$("micBtn").addEventListener("click", async () => {
+let activeRecognition = null;
+$("micBtn").addEventListener("click", () => {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    return toast("Bu tarayıcı mikrofon erişimini desteklemiyor. LARA'yı güncel Chrome'da aç.");
-  }
   if (!Recognition) {
-    return toast("Chrome'un ses tanıma özelliği kullanılamıyor. Google uygulamasını ve Chrome'u güncelle.");
+    return toast("Bu Chrome sürümünde ses tanıma bulunamadı. Chrome'u güncelle ve tekrar dene.");
+  }
+  if (activeRecognition) {
+    activeRecognition.stop();
+    return;
   }
 
+  const recognition = new Recognition();
+  activeRecognition = recognition;
+  recognition.lang = "tr-TR";
+  recognition.interimResults = false;
+  recognition.continuous = false;
   $("micBtn").disabled = true;
-  try {
-    // Önce gerçek mikrofon erişimini doğrula. Böylece site izni hatası,
-    // konuşma tanıma servisinin hatasından ayrı gösterilir.
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    stream.getTracks().forEach((track) => track.stop());
 
-    const recognition = new Recognition();
-    recognition.lang = "tr-TR";
-    recognition.interimResults = false;
-    recognition.continuous = false;
-    recognition.onstart = () => {
-      $("micBtn").textContent = "🔴";
-      $("micBtn").disabled = false;
-      toast("Dinliyorum…");
+  recognition.onstart = () => {
+    $("micBtn").textContent = "■";
+    $("micBtn").disabled = false;
+    toast("Dinliyorum…");
+  };
+  recognition.onresult = (event) => {
+    const transcript = event.results?.[0]?.[0]?.transcript;
+    if (!transcript) return toast("Ses algılandı ancak kelimeler çözülemedi.");
+    $("message").value = transcript;
+    $("message").dispatchEvent(new Event("input"));
+    $("message").focus();
+  };
+  recognition.onerror = (event) => {
+    const messages = {
+      "not-allowed": "Mikrofon izni kapalı. Chrome'da adres çubuğundaki site ayarlarından Mikrofon'u İzin ver yap.",
+      "service-not-allowed": "Chrome'un ses tanıma servisi engellendi. Google uygulamasını ve Chrome'u güncelle.",
+      "audio-capture": "Mikrofon bulunamadı veya başka bir uygulama kullanıyor.",
+      "network": "Ses tanıma servisine bağlanılamadı. İnternet bağlantısını kontrol et.",
+      "no-speech": "Ses duymadım. Mikrofonu yakın tutup tekrar dene.",
+      "aborted": "Ses dinleme durduruldu."
     };
-    recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript;
-      if (!transcript) return toast("Ses algılandı ancak kelimeler çözülemedi.");
-      $("message").value = transcript;
-      $("message").dispatchEvent(new Event("input"));
-      $("message").focus();
-    };
-    recognition.onerror = (event) => {
-      const messages = {
-        "not-allowed": "Mikrofon izni reddedildi. Chrome site ayarlarında LARA için mikrofonu izin ver.",
-        "service-not-allowed": "Chrome'un konuşma tanıma servisi engellendi.",
-        "audio-capture": "Mikrofon bulunamadı veya başka bir uygulama kullanıyor.",
-        "network": "Ses tanıma servisine bağlanılamadı. İnternet bağlantısını kontrol et.",
-        "no-speech": "Ses duymadım. Mikrofonu yakın tutup tekrar dene.",
-        "aborted": "Ses dinleme durduruldu."
-      };
-      console.error("Speech recognition error:", event.error);
-      toast(messages[event.error] || ("Ses tanıma hatası: " + event.error));
-    };
-    recognition.onend = () => {
-      $("micBtn").textContent = "🎙";
-      $("micBtn").disabled = false;
-    };
+    console.error("Speech recognition error:", event.error);
+    toast(messages[event.error] || ("Ses tanıma hatası: " + event.error));
+  };
+  recognition.onend = () => {
+    activeRecognition = null;
+    $("micBtn").textContent = "🎙";
+    $("micBtn").disabled = false;
+  };
+  try {
     recognition.start();
   } catch (error) {
-    console.error("Microphone access error:", error);
-    const messages = {
-      "NotAllowedError": "Chrome, LARA sitesinin mikrofon erişimini engelliyor. Site ayarlarında Mikrofon'u İzin ver yap.",
-      "PermissionDeniedError": "Mikrofon izni reddedildi. Chrome site ayarlarını kontrol et.",
-      "NotFoundError": "Telefonda kullanılabilir mikrofon bulunamadı.",
-      "NotReadableError": "Mikrofon başka bir uygulama tarafından kullanılıyor. Diğer ses uygulamalarını kapat.",
-      "SecurityError": "Güvenli bağlantı gerekli. LARA'yı https:// adresinden aç.",
-      "AbortError": "Mikrofon başlatılamadı. Sayfayı yenileyip tekrar dene."
-    };
-    toast(messages[error.name] || ("Mikrofon hatası: " + (error.message || error.name)));
+    activeRecognition = null;
+    $("micBtn").textContent = "🎙";
     $("micBtn").disabled = false;
+    toast("Mikrofon başlatılamadı. Sayfayı yenileyip tekrar dene.");
+    console.error("Speech recognition start failed:", error);
   }
 });
 async function loadMemories() {
