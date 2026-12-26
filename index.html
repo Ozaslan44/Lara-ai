@@ -80,6 +80,98 @@ input:focus,textarea:focus{border-color:var(--purple)}
 .composer-wrap{padding:10px 10px max(12px,env(safe-area-inset-bottom))}
 .bubble{max-width:92%}
 }
+
+/* LARA Studio interface */
+:root{--bg:#090711;--panel:#12101d;--panel2:#1b1729;--line:#30263f;--purple:#b58af0;--text:#f8f5ff;--muted:#a99bbd;--glow:#8d5bd4}
+body{background:radial-gradient(ellipse at 52% -20%,#302044 0%,#100c1a 42%,#090711 78%);letter-spacing:.01em}
+#app{grid-template-columns:286px minmax(0,1fr)}
+.sidebar{background:rgba(12,10,19,.94);border-right:1px solid #30243f;padding:20px 15px}
+.side-brand{padding:2px 6px 12px}
+.side-brand .brand-mark{box-shadow:0 0 28px #a66be055}
+.new-chat{background:linear-gradient(110deg,#a977e6,#c19be9);color:#180f24;border:0;font-weight:750;box-shadow:0 8px 24px #8050b52b}
+.search-wrap{position:relative;margin-top:12px}
+.search-wrap input{padding:11px 12px 11px 36px;background:#171321;border-color:#30263f;font-size:13px}
+.search-wrap span{position:absolute;left:12px;top:9px;color:#9c8bad}
+.side-heading{margin:20px 8px 8px}
+.conversation{font-size:13px;padding:10px 11px;margin:2px 0}
+.conversation.active{background:#2a203a;color:#fff;box-shadow:inset 2px 0 #bd91f2}
+.account{padding:14px 5px 0}
+.topbar{height:68px;background:#0b0913b8;backdrop-filter:blur(18px);border-bottom-color:#2c2239}
+.top-left{display:flex;align-items:center;gap:12px;min-width:0}
+.top-brand{display:flex;align-items:center;gap:8px;color:#e7d6ff;font-weight:800;letter-spacing:1.2px}
+.top-brand .brand-mark{width:30px;height:30px;border-radius:10px;font-size:15px;margin:0}
+.model-pill{font-size:11px;color:#d7c1f4;background:#21182f;border:1px solid #49345f;padding:5px 9px;border-radius:99px}
+#chat{width:100%;max-width:1050px;margin:0 auto;padding:30px clamp(18px,5vw,64px);scroll-behavior:smooth}
+.welcome{max-width:760px;margin:8vh auto 0;text-align:left}
+.welcome-head{display:flex;align-items:center;gap:18px;margin-bottom:28px}
+.welcome-head .brand-mark{width:62px;height:62px;margin:0;border-radius:20px;box-shadow:0 0 44px #8c59ca55}
+.welcome h2{font-size:clamp(27px,4vw,40px);line-height:1.12;letter-spacing:-1.2px;margin:0 0 8px}
+.welcome p{margin:0;color:#b9aacb;font-size:15px}
+.welcome-kicker{color:#bd96f0;text-transform:uppercase;letter-spacing:2px;font-size:10px;font-weight:800;margin-bottom:9px}
+.prompt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:26px}
+.prompt-card{border:1px solid #382b4a;background:linear-gradient(145deg,#1b1527,#120f1b);border-radius:17px;padding:16px;text-align:left;color:#f4edff;min-height:106px;transition:.18s}
+.prompt-card:hover{border-color:#9c6dd0;transform:translateY(-2px);background:#21182e}
+.prompt-card b{display:block;font-size:14px;margin:7px 0 3px}
+.prompt-card small{display:block;color:#a99bbd;line-height:1.45}
+.prompt-icon{font-size:20px}
+.welcome-foot{margin-top:24px;color:#857692;font-size:11px}
+.msg{gap:12px;margin:28px 0;max-width:850px}
+.msg.user{margin-left:auto}
+.msg.assistant{margin-right:auto}
+.msg-avatar{width:32px;height:32px;flex:0 0 32px;border-radius:11px;background:linear-gradient(145deg,#a16bdb,#513276);display:grid;place-items:center;font-size:15px;box-shadow:0 5px 18px #8c59ca33}
+.msg.user .msg-avatar{display:none}
+.msg-content{min-width:0;max-width:min(88%,760px)}
+.bubble{max-width:100%;padding:15px 18px;border-radius:5px 18px 18px 18px;background:#171321;border:1px solid #30263f;white-space:normal;line-height:1.72;font-size:14px}
+.msg.user .bubble{background:linear-gradient(135deg,#65418d,#4b306d);border:1px solid #8d63b3;border-radius:18px 5px 18px 18px;color:white}
+.bubble p{margin:0 0 11px}.bubble p:last-child{margin-bottom:0}
+.bubble h1,.bubble h2,.bubble h3{line-height:1.25;margin:17px 0 9px;color:#f0e5ff}
+.bubble h1{font-size:22px}.bubble h2{font-size:19px}.bubble h3{font-size:16px}
+.bubble ul,.bubble ol{padding-left:22px;margin:8px 0}
+.bubble li{margin:5px 0}
+.bubble strong{color:#ead9ff}
+.bubble code{background:#0c0a12;border:1px solid #3a2c4c;border-radius:6px;padding:2px 5px;font-size:.9em}
+.bubble pre{overflow:auto;background:#0b0911;border:1px solid #382a49;border-radius:12px;padding:14px;margin:12px 0}
+.bubble pre code{border:0;padding:0;background:transparent}
+.msg-tools{display:flex;gap:6px;margin:7px 0 0 2px;opacity:.8}
+.msg-tools button{background:transparent;border:0;color:#9c8bac;padding:5px 8px;border-radius:8px;font-size:11px}
+.msg-tools button:hover{background:#241b32;color:#e8d7ff}
+.composer-wrap{background:linear-gradient(180deg,transparent,#0b0913 22%);border:0;padding:12px 18px max(18px,env(safe-area-inset-bottom))}
+.composer-shell{max-width:900px;margin:auto;background:#171321;border:1px solid #40314f;border-radius:22px;box-shadow:0 18px 60px #0005;padding:10px 12px 8px}
+.composer{max-width:none;border:0;background:transparent;padding:0;gap:8px}
+.composer textarea{min-height:48px;padding:13px 9px;font-size:14px}
+.composer-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px 1px;border-top:1px solid #30263f}
+.tool-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tool-chip{background:#211a2d;border:1px solid #3b2c4c;color:#c8b4dd;border-radius:10px;padding:7px 10px;font-size:11px}
+.tool-chip.active{background:#39274e;border-color:#8b60bd;color:#f2e5ff}
+.send{border-radius:12px;padding:12px 16px;background:linear-gradient(135deg,#c29aef,#9c6bd5);box-shadow:0 6px 18px #8554b83b}
+.mic{border:1px solid #41324f}
+.hint{font-size:10px;color:#786b88;margin-top:8px}
+#toast{bottom:110px}
+@media(max-width:720px){
+#app{grid-template-columns:1fr}
+.sidebar{padding:18px 14px}
+.topbar{height:58px;padding:0 12px}
+.top-brand{font-size:13px}
+#chat{padding:18px 13px 24px}
+.welcome{margin:7vh auto 0}
+.welcome-head{gap:12px;margin-bottom:22px}
+.welcome-head .brand-mark{width:52px;height:52px}
+.welcome h2{font-size:28px}
+.welcome p{font-size:13px}
+.prompt-grid{gap:9px;margin-top:20px}
+.prompt-card{padding:12px;min-height:102px}
+.prompt-card b{font-size:12px}
+.prompt-card small{font-size:10px}
+.msg{margin:22px 0}
+.msg-content{max-width:calc(100% - 42px)}
+.bubble{font-size:13px;padding:13px 14px}
+.composer-wrap{padding:8px 9px max(12px,env(safe-area-inset-bottom))}
+.composer-shell{padding:8px;border-radius:18px}
+.composer textarea{min-height:44px}
+.tool-chip{padding:7px 8px;font-size:10px}
+}
+@media(max-width:380px){.prompt-grid{grid-template-columns:1fr}.prompt-card{min-height:0}}
+
 </style>
 </head>
 <body>
@@ -99,7 +191,8 @@ input:focus,textarea:focus{border-color:var(--purple)}
   <aside id="sidebar" class="sidebar">
     <div class="side-brand"><div class="brand-mark">💜</div><strong>LARA AI</strong></div>
     <button id="newChat" class="new-chat">＋ Yeni sohbet</button>
-    <div class="side-heading">SOHBETLERİN</div>
+    <div class="search-wrap"><span>⌕</span><input id="conversationSearch" type="search" placeholder="Sohbetlerde ara..." aria-label="Sohbetlerde ara"></div>
+    <div class="side-heading">SON SOHBETLER</div>
     <div id="conversationList"></div>
     <div class="account">
       <div class="avatar">✦</div><div class="account-info"><strong id="userEmail">Hesap</strong><small>Güvenli oturum</small></div>
@@ -108,13 +201,32 @@ input:focus,textarea:focus{border-color:var(--purple)}
     </div>
   </aside>
   <main class="main">
-    <header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button id="mobileHistory" class="icon-btn" title="Sohbet geçmişi">☰</button><strong id="currentTitle">Yeni sohbet</strong></div><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlar">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
+    <header class="topbar"><div class="top-left"><button id="mobileHistory" class="icon-btn" title="Sohbet geçmişi">☰</button><div class="top-brand"><span class="brand-mark">✦</span><span>LARA</span></div><span class="model-pill">Akıllı Asistan</span><strong id="currentTitle" style="margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Yeni sohbet</strong></div><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlarım">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
     <div id="chat" aria-live="polite">
-      <div class="welcome"><div class="brand-mark">💜</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p></div>
+      <div class="welcome">
+        <div class="welcome-kicker">KİŞİSEL YAPAY ZEKÂ ASİSTANIN</div>
+        <div class="welcome-head"><div class="brand-mark">✦</div><div><h2>Merhaba, ben LARA.</h2><p>Fikirlerini geliştirelim, sorunları çözelim, işleri hızlandıralım.</p></div></div>
+        <div class="prompt-grid">
+          <button class="prompt-card" data-prompt="Bir konuyu derinlemesine araştır ve güvenilir kaynaklarla açıkla."><span class="prompt-icon">⌕</span><b>Araştır ve öğren</b><small>Karmaşık konuları anlaşılır şekilde incele.</small></button>
+          <button class="prompt-card" data-prompt="Bu konuda profesyonel ve etkileyici bir metin hazırla: "><span class="prompt-icon">✎</span><b>Yazı oluştur</b><small>Mesaj, dilekçe, e-posta ve içerik hazırla.</small></button>
+          <button class="prompt-card" data-prompt="Bu hedef için uygulanabilir, adım adım bir plan hazırla: "><span class="prompt-icon">◈</span><b>Plan yap</b><small>Hedeflerini somut adımlara dönüştür.</small></button>
+          <button class="prompt-card" data-prompt="Bu problemi analiz et, olası çözümleri karşılaştır ve en iyi yaklaşımı öner: "><span class="prompt-icon">⌘</span><b>Problem çöz</b><small>Seçenekleri değerlendir, net sonuç çıkar.</small></button>
+        </div>
+        <div class="welcome-foot">LARA; yazma, analiz, öğrenme, planlama ve üretme süreçlerinde yanında.</div>
+      </div>
     </div>
     <div class="composer-wrap">
-      <div class="composer"><textarea id="message" rows="1" placeholder="LARA'ya mesaj yaz..." aria-label="Mesaj"></textarea><button id="micBtn" class="mic" title="Sesle yaz">🎙</button><button id="sendBtn" class="send">Gönder</button></div>
-      <div class="hint">LARA yanıtları sohbet geçmişine hesabında kaydedilir.</div>
+      <div class="composer-shell">
+        <div class="composer"><textarea id="message" rows="1" placeholder="LARA'ya ne yapmak istediğini anlat..." aria-label="Mesaj"></textarea><button id="micBtn" class="mic" title="Sesle yaz">🎙</button><button id="sendBtn" class="send" title="Gönder">↑</button><button id="stopBtn" class="mic hidden" title="Yanıtı durdur">■</button></div>
+        <div class="composer-tools">
+          <div class="tool-group">
+            <button id="depthBtn" class="tool-chip" type="button" data-depth="quick">⚡ Hızlı yanıt</button>
+            <button id="styleBtn" class="tool-chip" type="button">✧ Yanıt tarzı: Dengeli</button>
+          </div>
+          <div class="tool-group"><span class="hint" style="margin:0">Enter ile gönder · Shift+Enter yeni satır</span></div>
+        </div>
+      </div>
+      <div class="hint">LARA hata yapabilir. Önemli bilgileri doğrula.</div>
     </div>
   </main>
 </section>
@@ -137,6 +249,10 @@ let mode = "login";
 let currentUser = null;
 let currentConversation = null;
 let busy = false;
+let activeAbortController = null;
+let currentDepth = "quick";
+let currentStyle = "balanced";
+let lastUserPrompt = "";
 
 function toast(message) {
   $("toast").textContent = message;
@@ -224,7 +340,7 @@ async function openConversation(id) {
 function showWelcome() {
   const div = document.createElement("div");
   div.className = "welcome";
-  div.innerHTML = '<div class="brand-mark">💜</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p>';
+  div.innerHTML = '<div class="welcome-kicker">KİŞİSEL YAPAY ZEKÂ ASİSTANIN</div><div class="welcome-head"><div class="brand-mark">✦</div><div><h2>Merhaba, ben LARA.</h2><p>Fikirlerini geliştirelim, sorunları çözelim, işleri hızlandıralım.</p></div></div><div class="prompt-grid"><button class="prompt-card" data-prompt="Bir konuyu derinlemesine araştır ve güvenilir kaynaklarla açıkla."><span class="prompt-icon">⌕</span><b>Araştır ve öğren</b><small>Karmaşık konuları anlaşılır şekilde incele.</small></button><button class="prompt-card" data-prompt="Bu konuda profesyonel ve etkileyici bir metin hazırla: "><span class="prompt-icon">✎</span><b>Yazı oluştur</b><small>Mesaj, dilekçe, e-posta ve içerik hazırla.</small></button><button class="prompt-card" data-prompt="Bu hedef için uygulanabilir, adım adım bir plan hazırla: "><span class="prompt-icon">◈</span><b>Plan yap</b><small>Hedeflerini somut adımlara dönüştür.</small></button><button class="prompt-card" data-prompt="Bu problemi analiz et, olası çözümleri karşılaştır ve en iyi yaklaşımı öner: "><span class="prompt-icon">⌘</span><b>Problem çöz</b><small>Seçenekleri değerlendir, net sonuç çıkar.</small></button></div><div class="welcome-foot">LARA; yazma, analiz, öğrenme, planlama ve üretme süreçlerinde yanında.</div>';
   $("chat").appendChild(div);
 }
 function instantGreeting(message) {
@@ -247,26 +363,72 @@ function instantGreeting(message) {
   return "Merhaba kanki! 💜 Buradayım, nasıl yardımcı olayım?";
 }
 
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function renderMarkdown(value) {
+  const safe = escapeHTML(value);
+  const blocks = [];
+  let source = safe.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, language, code) => {
+    blocks.push('<pre><code>' + code.replace(/\n$/, "") + '</code></pre>');
+    return '%%CODE' + (blocks.length - 1) + '%%';
+  });
+  source = source.replace(/^### (.+)$/gm, "<h3>$1</h3>").replace(/^## (.+)$/gm, "<h2>$1</h2>").replace(/^# (.+)$/gm, "<h1>$1</h1>");
+  source = source.replace(/**(.+?)**/g, "<strong>$1</strong>").replace(/*(.+?)*/g, "<em>$1</em>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  source = source.replace(/(^|\n)([-*]) (.+)(?=\n|$)/g, "$1<li>$3</li>").replace(/(?:<li>[\s\S]*?<\/li>\n?)+/g, (items) => "<ul>" + items.replace(/\n/g,"") + "</ul>");
+  source = source.split(/\n{2,}/).map((part) => {
+    if (/^<(h[1-3]|ul|pre|%%CODE)/.test(part)) return part;
+    return part ? "<p>" + part.replace(/\n/g,"<br>") + "</p>" : "";
+  }).join("");
+  source = source.replace(/%%CODE(\d+)%%/g, (_, index) => blocks[Number(index)] || "");
+  return source;
+}
 function addMessage(text, role) {
   const welcome = $("chat").querySelector(".welcome");
   if (welcome) welcome.remove();
   const row = document.createElement("div");
   row.className = "msg " + (role === "user" ? "user" : "assistant");
+  if (role !== "user") {
+    const avatar = document.createElement("div");
+    avatar.className = "msg-avatar";
+    avatar.textContent = "✦";
+    row.appendChild(avatar);
+  }
+  const content = document.createElement("div");
+  content.className = "msg-content";
   const bubble = document.createElement("div");
   bubble.className = "bubble";
-  bubble.textContent = text;
-  row.appendChild(bubble);
+  if (role === "user") bubble.textContent = text;
+  else bubble.innerHTML = renderMarkdown(text);
+  content.appendChild(bubble);
+  if (role !== "user") {
+    const tools = document.createElement("div");
+    tools.className = "msg-tools";
+    const copy = document.createElement("button");
+    copy.textContent = "Kopyala";
+    copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(text); toast("Yanıt kopyalandı."); } catch { toast("Kopyalama desteklenmiyor."); } });
+    const listen = document.createElement("button");
+    listen.textContent = "Sesli oku";
+    listen.addEventListener("click", () => speak(text));
+    tools.append(copy, listen);
+    content.appendChild(tools);
+  }
+  row.appendChild(content);
   $("chat").appendChild(row);
   $("chat").scrollTop = $("chat").scrollHeight;
+  return {row,bubble};
 }
 async function sendMessage() {
   if (busy) return;
   const input = $("message");
   const message = input.value.trim();
   if (!message) return;
+  lastUserPrompt = message;
   if (!currentConversation) await createConversation();
   busy = true;
-  $("sendBtn").disabled = true;
+  activeAbortController = new AbortController();
+  $("sendBtn").classList.add("hidden");
+  $("stopBtn").classList.remove("hidden");
   input.value = "";
   input.style.height = "44px";
   addMessage(message, "user");
@@ -315,7 +477,8 @@ async function sendMessage() {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ message, conversation_id: currentConversation })
+      body: JSON.stringify({ message, conversation_id: currentConversation, depth: currentDepth, style: currentStyle }),
+      signal: activeAbortController.signal
     });
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
@@ -327,7 +490,13 @@ async function sendMessage() {
     streamRow.className = "msg assistant";
     const streamBubble = document.createElement("div");
     streamBubble.className = "bubble";
-    streamRow.appendChild(streamBubble);
+    const streamAvatar = document.createElement("div");
+    streamAvatar.className = "msg-avatar";
+    streamAvatar.textContent = "✦";
+    const streamContent = document.createElement("div");
+    streamContent.className = "msg-content";
+    streamContent.appendChild(streamBubble);
+    streamRow.append(streamAvatar, streamContent);
     $("chat").appendChild(streamRow);
 
     const reader = response.body.getReader();
@@ -355,6 +524,23 @@ async function sendMessage() {
       }
     }
     if (!streamedReply.trim()) throw new Error("LARA yanıt oluşturamadı.");
+    streamBubble.innerHTML = renderMarkdown(streamedReply);
+    const actions = document.createElement("div");
+    actions.className = "msg-tools";
+    const copyAction = document.createElement("button");
+    copyAction.textContent = "Kopyala";
+    copyAction.addEventListener("click", async () => { try { await navigator.clipboard.writeText(streamedReply); toast("Yanıt kopyalandı."); } catch { toast("Kopyalama desteklenmiyor."); } });
+    const speakAction = document.createElement("button");
+    speakAction.textContent = "Sesli oku";
+    speakAction.addEventListener("click", () => speak(streamedReply));
+    actions.append(copyAction, speakAction);
+    streamRow.querySelector(".msg-content")?.appendChild(actions);
+    if (!streamRow.querySelector(".msg-content")) {
+      const content = document.createElement("div");
+      content.className = "msg-content";
+      content.append(streamBubble, actions);
+      streamRow.appendChild(content);
+    }
     speak(streamedReply);
     if ($("currentTitle").textContent === "Yeni sohbet") {
       const title = message.slice(0, 42);
@@ -364,14 +550,45 @@ async function sendMessage() {
     await loadConversations();
   } catch (error) {
     if (streamRow && !streamedReply) streamRow.remove();
-    addMessage("Bir sorun oluştu: " + (error.message || "Bağlantı hatası"), "assistant");
+    if (error.name === "AbortError") {
+      if (streamRow && streamedReply) streamBubble.innerHTML = renderMarkdown(streamedReply + "\n\n_Yanıt durduruldu._");
+      else toast("Yanıt durduruldu.");
+    } else addMessage("Bir sorun oluştu: " + (error.message || "Bağlantı hatası"), "assistant");
   } finally {
     busy = false;
-    $("sendBtn").disabled = false;
+    activeAbortController = null;
+    $("sendBtn").classList.remove("hidden");
+    $("stopBtn").classList.add("hidden");
     input.focus();
   }
 }
 $("sendBtn").addEventListener("click", sendMessage);
+$("stopBtn").addEventListener("click", () => { if (activeAbortController) activeAbortController.abort(); });
+$("depthBtn").addEventListener("click", () => {
+  currentDepth = currentDepth === "quick" ? "deep" : "quick";
+  $("depthBtn").dataset.depth = currentDepth;
+  $("depthBtn").textContent = currentDepth === "quick" ? "⚡ Hızlı yanıt" : "✦ Derin yanıt";
+  $("depthBtn").classList.toggle("active", currentDepth === "deep");
+});
+$("styleBtn").addEventListener("click", () => {
+  const styles = ["balanced","concise","detailed","creative","professional"];
+  const labels = {balanced:"Dengeli",concise:"Kısa",detailed:"Ayrıntılı",creative:"Yaratıcı",professional:"Profesyonel"};
+  currentStyle = styles[(styles.indexOf(currentStyle)+1)%styles.length];
+  $("styleBtn").textContent = "✧ Yanıt tarzı: " + labels[currentStyle];
+});
+$("conversationSearch").addEventListener("input", (event) => {
+  const term = event.target.value.toLocaleLowerCase("tr-TR");
+  document.querySelectorAll("#conversationList .conversation").forEach((item) => {
+    item.classList.toggle("hidden", !item.textContent.toLocaleLowerCase("tr-TR").includes(term));
+  });
+});
+$("chat").addEventListener("click", (event) => {
+  const card = event.target.closest("[data-prompt]");
+  if (!card) return;
+  $("message").value = card.dataset.prompt;
+  $("message").focus();
+  $("message").dispatchEvent(new Event("input"));
+});
 $("newChat").addEventListener("click", () => createConversation().catch((e) => toast(e.message)));
 $("mobileHistory").addEventListener("click", () => $("sidebar").classList.toggle("open"));
 $("mobileNewChat").addEventListener("click", () => createConversation().catch((e) => toast(e.message)));
