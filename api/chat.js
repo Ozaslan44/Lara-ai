@@ -1,6 +1,7 @@
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 const SYSTEM_PROMPT = [
   "Sen LARA'sın: Türkçe konuşan, doğal, sıcak, zeki ve güvenilir bir yapay zekâ asistanısın.",
@@ -131,11 +132,34 @@ export default async function handler(req, res) {
 
     let aiResponse = await requestModel(primaryModel);
 
-    // Ana model günlük kota/rate limit hatası verirse, isteğe bağlı yedek modeli dene.
-    // Yedek model Vercel'de OPENAI_FALLBACK_MODEL olarak ayrıca tanımlanmalıdır.
+    // Önce aynı sağlayıcıdaki isteğe bağlı yedek modeli dene.
     if (aiResponse.status === 429 && fallbackModel && fallbackModel !== primaryModel) {
-      console.warn("Primary model rate limited; trying configured fallback model.");
+      console.warn("Primary model rate limited; trying configured OpenAI fallback model.");
       aiResponse = await requestModel(fallbackModel);
+    }
+
+    // OpenAI kotası doluysa, anahtarı tanımlıysa Gemini yedeğine geç.
+    if (aiResponse.status === 429 && GEMINI_API_KEY) {
+      console.warn("OpenAI rate limited; trying Gemini fallback.");
+      aiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + GEMINI_API_KEY
+        },
+        body: JSON.stringify({
+          model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT + memoryText },
+            ...history.map((item) => ({
+              role: item.role === "assistant" ? "assistant" : "user",
+              content: item.content
+            }))
+          ],
+          max_tokens: 1200,
+          stream: true
+        })
+      });
     }
 
     if (!aiResponse.ok) {
@@ -176,9 +200,14 @@ export default async function handler(req, res) {
         if (!payload || payload === "[DONE]") continue;
         let event;
         try { event = JSON.parse(payload); } catch { continue; }
-        if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
-          reply += event.delta;
-          res.write("data: " + JSON.stringify({ delta: event.delta }) + "\n\n");
+        const textDelta = event.type === "response.output_text.delta" && typeof event.delta === "string"
+          ? event.delta
+          : typeof event.choices?.[0]?.delta?.content === "string"
+            ? event.choices[0].delta.content
+            : "";
+        if (textDelta) {
+          reply += textDelta;
+          res.write("data: " + JSON.stringify({ delta: textDelta }) + "\n\n");
         } else if (event.type === "error" || event.type === "response.failed") {
           throw new Error(event.error?.message || event.response?.error?.message || "Yanıt oluşturulurken hata oluştu.");
         }
