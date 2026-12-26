@@ -120,109 +120,160 @@ export default async function handler(req, res) {
 
     const primaryModel = process.env.OPENAI_MODEL || "gpt-6-luna";
     const fallbackModel = process.env.OPENAI_FALLBACK_MODEL || "";
-    const requestModel = (model) => fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + OPENAI_API_KEY
-      },
-      body: JSON.stringify({
-        model,
-        instructions: SYSTEM_PROMPT + memoryText,
-        input: history.map((item) => ({
-          role: item.role === "assistant" ? "assistant" : "user",
-          content: item.content
-        })),
-        max_output_tokens: 1200,
-        stream: true
-      })
-    });
-
-    let aiResponse = await requestModel(primaryModel);
-
-    // Önce aynı sağlayıcıdaki isteğe bağlı yedek modeli dene.
-    if (aiResponse.status === 429 && fallbackModel && fallbackModel !== primaryModel) {
-      console.warn("Primary model rate limited; trying configured OpenAI fallback model.");
-      aiResponse = await requestModel(fallbackModel);
-    }
-
-    // OpenAI kotası doluysa, anahtarı tanımlıysa Gemini yedeğine geç.
-    if (aiResponse.status === 429 && GEMINI_API_KEY) {
-      console.warn("OpenAI rate limited; trying Gemini fallback.");
-      aiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + GEMINI_API_KEY
-        },
-        body: JSON.stringify({
-          model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT + memoryText },
-            ...history.map((item) => ({
+    const providers = [
+      {
+        name: "OpenAI primary",
+        request: () => fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + OPENAI_API_KEY
+          },
+          body: JSON.stringify({
+            model: primaryModel,
+            instructions: SYSTEM_PROMPT + memoryText,
+            input: history.map((item) => ({
               role: item.role === "assistant" ? "assistant" : "user",
               content: item.content
-            }))
-          ],
-          max_tokens: 1200,
-          stream: true
+            })),
+            max_output_tokens: 1200,
+            stream: true
+          })
+        })
+      }
+    ];
+
+    if (fallbackModel && fallbackModel !== primaryModel) {
+      providers.push({
+        name: "OpenAI fallback",
+        request: () => fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + OPENAI_API_KEY
+          },
+          body: JSON.stringify({
+            model: fallbackModel,
+            instructions: SYSTEM_PROMPT + memoryText,
+            input: history.map((item) => ({
+              role: item.role === "assistant" ? "assistant" : "user",
+              content: item.content
+            })),
+            max_output_tokens: 1200,
+            stream: true
+          })
         })
       });
     }
 
-    if (!aiResponse.ok) {
-      const aiData = await aiResponse.json().catch(() => ({}));
-      console.error("OpenAI API error:", aiResponse.status, aiData);
-      if (aiResponse.status === 429) {
-        const retryAfter = aiResponse.headers.get("retry-after");
-        const waitText = retryAfter ? " Yaklaşık " + retryAfter + " saniye sonra tekrar deneyebilirsin." : "";
-        return sendError(
-          res,
-          429,
-          "LARA'nın yapay zekâ servisinin kullanım kotası doldu. Bu sınır uygulama kodundan kaldırılamıyor; API kullanım limitinin artırılması veya yedek model tanımlanması gerekiyor." + waitText
-        );
-      }
-      return sendError(res, 502, aiData.error?.message || "Yapay zekâ servisine bağlanılamadı.");
+    if (GEMINI_API_KEY) {
+      providers.push({
+        name: "Gemini fallback",
+        request: () => fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + GEMINI_API_KEY
+          },
+          body: JSON.stringify({
+            model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+            messages: [
+              { role: "system", content: SYSTEM_PROMPT + memoryText },
+              ...history.map((item) => ({
+                role: item.role === "assistant" ? "assistant" : "user",
+                content: item.content
+              }))
+            ],
+            max_tokens: 1200,
+            stream: true
+          })
+        })
+      });
     }
-    if (!aiResponse.body) return sendError(res, 502, "Yapay zekâ canlı yanıt vermedi.");
-
-    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-    res.setHeader("Cache-Control", "no-cache, no-transform");
-    res.setHeader("Connection", "keep-alive");
-    res.setHeader("X-Accel-Buffering", "no");
-    if (typeof res.flushHeaders === "function") res.flushHeaders();
 
     let reply = "";
-    const reader = aiResponse.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-      for (const line of lines) {
-        if (!line.startsWith("data:")) continue;
-        const payload = line.slice(5).trim();
-        if (!payload || payload === "[DONE]") continue;
-        let event;
-        try { event = JSON.parse(payload); } catch { continue; }
-        const textDelta = event.type === "response.output_text.delta" && typeof event.delta === "string"
-          ? event.delta
-          : typeof event.choices?.[0]?.delta?.content === "string"
-            ? event.choices[0].delta.content
-            : "";
-        if (textDelta) {
-          reply += textDelta;
-          res.write("data: " + JSON.stringify({ delta: textDelta }) + "\n\n");
-        } else if (event.type === "error" || event.type === "response.failed") {
-          throw new Error(event.error?.message || event.response?.error?.message || "Yanıt oluşturulurken hata oluştu.");
+    let lastProviderError = null;
+    let streamStarted = false;
+
+    for (const provider of providers) {
+      try {
+        const providerResponse = await provider.request();
+        if (!providerResponse.ok) {
+          const errorData = await providerResponse.json().catch(() => ({}));
+          const detail = errorData.error?.message || ("HTTP " + providerResponse.status);
+          const providerError = new Error(provider.name + ": " + detail);
+          providerError.status = providerResponse.status;
+          throw providerError;
         }
+        if (!providerResponse.body) throw new Error(provider.name + ": canlı yanıt akışı bulunamadı.");
+
+        const reader = providerResponse.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let providerReply = "";
+        let done = false;
+
+        while (!done) {
+          const { value, done: streamDone } = await reader.read();
+          if (streamDone) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+
+            let event;
+            try { event = JSON.parse(payload); } catch { continue; }
+
+            if (event.type === "error" || event.type === "response.failed" || event.error) {
+              throw new Error(event.error?.message || event.response?.error?.message || event.message || provider.name + ": akış hatası.");
+            }
+
+            const textDelta = event.type === "response.output_text.delta" && typeof event.delta === "string"
+              ? event.delta
+              : typeof event.choices?.[0]?.delta?.content === "string"
+                ? event.choices[0].delta.content
+                : "";
+
+            if (textDelta) {
+              providerReply += textDelta;
+              if (!streamStarted) {
+                res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+                res.setHeader("Cache-Control", "no-cache, no-transform");
+                res.setHeader("Connection", "keep-alive");
+                res.setHeader("X-Accel-Buffering", "no");
+                if (typeof res.flushHeaders === "function") res.flushHeaders();
+                streamStarted = true;
+              }
+              res.write("data: " + JSON.stringify({ delta: textDelta }) + "\\n\\n");
+            }
+            if (event.type === "response.completed" || event.choices?.[0]?.finish_reason) done = true;
+          }
+        }
+
+        if (!providerReply.trim()) throw new Error(provider.name + ": boş yanıt döndürdü.");
+        reply = providerReply;
+        console.info("LARA response provider:", provider.name);
+        break;
+      } catch (providerError) {
+        lastProviderError = providerError;
+        console.error("LARA provider failed:", provider.name, providerError.message);
+        if (streamStarted) throw providerError;
+        // İlk metin parçası gönderilmeden önce hata oluştuysa güvenle sonraki sağlayıcı denenebilir.
       }
     }
 
-    if (!reply.trim()) throw new Error("LARA yanıt oluşturamadı.");
+    if (!reply.trim()) {
+      const error = lastProviderError || new Error("Kullanılabilir yapay zekâ sağlayıcısı bulunamadı.");
+      if (error.status === 429 || /rate limit|quota|limit reached/i.test(error.message)) {
+        throw new Error("Ana yapay zekâ kotası doldu ve yedek sağlayıcılar da yanıt veremedi. Gemini API anahtarını ve sağlayıcı limitlerini kontrol et.");
+      }
+      throw error;
+    }
+
 
     const assistantSave = await supabaseFetch("/rest/v1/messages", token, {
       method: "POST",
