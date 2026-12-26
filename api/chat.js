@@ -42,8 +42,8 @@ export default async function handler(req, res) {
     return sendError(res, 405, "Bu istek yöntemi desteklenmiyor.");
   }
 
-  if (!SUPABASE_URL || !SUPABASE_KEY || !OPENAI_API_KEY) {
-    return sendError(res, 500, "Sunucu ayarları eksik. Vercel ortam değişkenlerini kontrol et.");
+  if (!SUPABASE_URL || !SUPABASE_KEY || (!OPENAI_API_KEY && !GEMINI_API_KEY)) {
+    return sendError(res, 500, "Sunucu ayarları eksik. En az bir yapay zekâ sağlayıcısı anahtarı tanımlanmalı.");
   }
 
   try {
@@ -118,71 +118,78 @@ export default async function handler(req, res) {
       ? "\nKULLANICININ KAYITLI NOTLARI:\n" + memories.map((m) => "- [" + (m.category || "genel") + "] " + m.content).join("\n")
       : "";
 
-    const primaryModel = process.env.OPENAI_MODEL || "gpt-6-luna";
-    const fallbackModel = process.env.OPENAI_FALLBACK_MODEL || "";
-    const requestModel = (model) => fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + OPENAI_API_KEY
-      },
-      body: JSON.stringify({
-        model,
-        instructions: SYSTEM_PROMPT + memoryText,
-        input: history.map((item) => ({
-          role: item.role === "assistant" ? "assistant" : "user",
-          content: item.content
-        })),
-        max_output_tokens: 1200,
-        stream: true
-      })
-    });
+    let provider = "openai";
+    let aiResponse = null;
+    let providerError = "";
 
-    let aiResponse = await requestModel(primaryModel);
-
-    // Önce aynı sağlayıcıdaki isteğe bağlı yedek modeli dene.
-    if (aiResponse.status === 429 && fallbackModel && fallbackModel !== primaryModel) {
-      console.warn("Primary model rate limited; trying configured OpenAI fallback model.");
-      aiResponse = await requestModel(fallbackModel);
-    }
-
-    // OpenAI kotası doluysa, anahtarı tanımlıysa Gemini yedeğine geç.
-    if (aiResponse.status === 429 && GEMINI_API_KEY) {
-      console.warn("OpenAI rate limited; trying Gemini fallback.");
-      aiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+    if (OPENAI_API_KEY) {
+      const primaryModel = process.env.OPENAI_MODEL || "gpt-6-luna";
+      const fallbackModel = process.env.OPENAI_FALLBACK_MODEL || "";
+      const requestModel = (model) => fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer " + GEMINI_API_KEY
+          Authorization: "Bearer " + OPENAI_API_KEY
         },
         body: JSON.stringify({
-          model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT + memoryText },
-            ...history.map((item) => ({
-              role: item.role === "assistant" ? "assistant" : "user",
-              content: item.content
-            }))
-          ],
-          max_tokens: 1200,
+          model,
+          instructions: SYSTEM_PROMPT + memoryText,
+          input: history.map((item) => ({
+            role: item.role === "assistant" ? "assistant" : "user",
+            content: item.content
+          })),
+          max_output_tokens: 1200,
           stream: true
         })
       });
+
+      aiResponse = await requestModel(primaryModel);
+      if (aiResponse.status === 429 && fallbackModel && fallbackModel !== primaryModel) {
+        console.warn("Primary model rate limited; trying configured OpenAI fallback model.");
+        aiResponse = await requestModel(fallbackModel);
+      }
+      if (!aiResponse.ok) {
+        providerError = await aiResponse.text().catch(() => "");
+        console.error("OpenAI provider failed:", aiResponse.status, providerError.slice(0, 500));
+        aiResponse = null;
+      }
     }
 
-    if (!aiResponse.ok) {
-      const aiData = await aiResponse.json().catch(() => ({}));
-      console.error("OpenAI API error:", aiResponse.status, aiData);
-      if (aiResponse.status === 429) {
-        const retryAfter = aiResponse.headers.get("retry-after");
-        const waitText = retryAfter ? " Yaklaşık " + retryAfter + " saniye sonra tekrar deneyebilirsin." : "";
-        return sendError(
-          res,
-          429,
-          "LARA'nın yapay zekâ servisinin kullanım kotası doldu. Bu sınır uygulama kodundan kaldırılamıyor; API kullanım limitinin artırılması veya yedek model tanımlanması gerekiyor." + waitText
-        );
+    // OpenAI başarısızsa veya anahtarı yoksa Gemini'ye geç.
+    // Gemini'nin resmi streamGenerateContent uç noktasını kullan; OpenAI uyumluluk
+    // katmanındaki model/endpoint uyuşmazlıkları 400/404 hatalarına yol açabiliyordu.
+    if (!aiResponse && GEMINI_API_KEY) {
+      provider = "gemini";
+      const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+      const geminiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" +
+        encodeURIComponent(model) + ":streamGenerateContent?alt=sse";
+      aiResponse = await fetch(geminiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT + memoryText }] },
+          contents: history.map((item) => ({
+            role: item.role === "assistant" ? "model" : "user",
+            parts: [{ text: item.content }]
+          })),
+          generationConfig: { maxOutputTokens: 1200 }
+        })
+      });
+      if (!aiResponse.ok) {
+        const detail = await aiResponse.text().catch(() => "");
+        console.error("Gemini provider failed:", aiResponse.status, detail.slice(0, 700));
+        return sendError(res, 502, "Gemini yedek servisine bağlanılamadı (" + aiResponse.status + "). API anahtarı, model ve kota ayarlarını kontrol et.");
       }
-      return sendError(res, 502, aiData.error?.message || "Yapay zekâ servisine bağlanılamadı.");
+    }
+
+    if (!aiResponse) {
+      if (providerError.includes("rate_limit") || providerError.includes("Rate limit")) {
+        return sendError(res, 429, "Ana yapay zekâ servisinin günlük kullanım kotası doldu ve Gemini yedeği kullanılabilir değil. Yedek servis ayarlarını kontrol etmek gerekiyor.");
+      }
+      return sendError(res, 502, "Yapay zekâ sağlayıcılarına bağlanılamadı. Sunucu ayarlarını kontrol et.");
     }
     if (!aiResponse.body) return sendError(res, 502, "Yapay zekâ canlı yanıt vermedi.");
 
@@ -208,11 +215,16 @@ export default async function handler(req, res) {
         if (!payload || payload === "[DONE]") continue;
         let event;
         try { event = JSON.parse(payload); } catch { continue; }
-        const textDelta = event.type === "response.output_text.delta" && typeof event.delta === "string"
-          ? event.delta
-          : typeof event.choices?.[0]?.delta?.content === "string"
-            ? event.choices[0].delta.content
-            : "";
+        const geminiText = provider === "gemini"
+          ? (event.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("")
+          : "";
+        const textDelta = provider === "gemini"
+          ? geminiText
+          : event.type === "response.output_text.delta" && typeof event.delta === "string"
+            ? event.delta
+            : typeof event.choices?.[0]?.delta?.content === "string"
+              ? event.choices[0].delta.content
+              : "";
         if (textDelta) {
           reply += textDelta;
           res.write("data: " + JSON.stringify({ delta: textDelta }) + "\n\n");
