@@ -823,15 +823,15 @@ document.addEventListener("click", (event) => {
   if (!$("moreMenu").classList.contains("hidden") && !event.target.closest("#moreMenu") && !event.target.closest("#moreBtn")) setMoreMenu(false);
 });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") setMoreMenu(false); });
-$("cameraBtn").addEventListener("click", () => $("cameraInput").click());
-$("photoBtn").addEventListener("click", () => $("photoInput").click());
-$("fileBtn").addEventListener("click", () => $("fileInput").click());
+$("cameraBtn").addEventListener("click", () => { setMoreMenu(false); $("cameraInput").click(); });
+$("photoBtn").addEventListener("click", () => { setMoreMenu(false); $("photoInput").click(); });
+$("fileBtn").addEventListener("click", () => { setMoreMenu(false); $("fileInput").click(); });
 ["cameraInput","photoInput","fileInput"].forEach((id) => $(id).addEventListener("change", async (event) => {
   await addSelectedFiles(event.target.files);
   event.target.value = "";
   setMoreMenu(false);
 }));
-$("capabilitiesBtn").addEventListener("click", () => $("capabilityModal").classList.remove("hidden"));
+$("capabilitiesBtn").addEventListener("click", () => { setMoreMenu(false); $("capabilityModal").classList.remove("hidden"); });
 $("closeCapabilities").addEventListener("click", () => $("capabilityModal").classList.add("hidden"));
 $("capabilityModal").addEventListener("click", (event) => { if (event.target === $("capabilityModal")) $("capabilityModal").classList.add("hidden"); });
 $("categorySelect").addEventListener("change", (event) => chooseCategory(event.target.value));
