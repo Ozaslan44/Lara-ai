@@ -211,6 +211,31 @@ body{background:radial-gradient(ellipse at 52% -20%,#302044 0%,#100c1a 42%,#0907
 .maintenance-results{font-size:12px;color:#c6b8d5;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .maintenance-meta{font-size:11px;color:#9e90ad}
 
+
+/* ChatGPT-style compact composer and expandable plus menu */
+.composer-shell{position:relative}
+.composer-main{align-items:center;gap:9px}
+.composer-main textarea{min-height:46px}
+.plus-btn{width:42px;height:42px;flex:0 0 42px;border:1px solid #514064;border-radius:14px;background:#241b31;color:#eadcff;font-size:27px;line-height:1;display:grid;place-items:center;transition:transform .18s,background .18s,border-color .18s}
+.plus-btn[aria-expanded="true"]{transform:rotate(45deg);background:#39274e;border-color:#a77bd4}
+.more-menu{position:absolute;left:12px;bottom:calc(100% - 4px);z-index:15;width:min(430px,calc(100vw - 38px));padding:14px;background:#171321;border:1px solid #49375d;border-radius:18px;box-shadow:0 18px 55px #0009;animation:menuIn .16s ease-out}
+@keyframes menuIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.more-menu-heading{font-size:12px;color:#bda6d4;font-weight:750;margin:0 0 10px 2px}
+.more-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.more-menu-grid .attach-btn{display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;align-items:center;text-align:left;column-gap:8px;padding:11px;border-radius:13px;min-width:0}
+.more-menu-grid .attach-btn>span{grid-row:1/3;font-size:21px}
+.more-menu-grid .attach-btn b{font-size:12px;color:#f0e7fa}
+.more-menu-grid .attach-btn small{font-size:10px;color:#a99bbd;font-weight:400}
+.more-menu-settings{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border-top:1px solid #30263f;margin-top:12px;padding-top:12px}
+.more-menu-label{width:100%;font-size:11px;color:#a99bbd}
+.more-menu-settings .category-select{flex:1;min-width:145px;max-width:none}
+.more-menu-settings .tool-chip{flex:0 1 auto}
+@media(max-width:520px){
+ .more-menu{left:4px;width:min(390px,calc(100vw - 26px));padding:12px}
+ .more-menu-grid .attach-btn{padding:10px 8px}
+ .plus-btn{width:40px;height:40px;flex-basis:40px}
+}
+
 </style>
 </head>
 <body>
@@ -256,29 +281,31 @@ body{background:radial-gradient(ellipse at 52% -20%,#302044 0%,#100c1a 42%,#0907
     </div>
     <div class="composer-wrap">
       <div class="composer-shell">
-        <div class="attach-actions">
-          <button id="cameraBtn" class="attach-btn" type="button">📷 Kamera</button>
-          <button id="photoBtn" class="attach-btn" type="button">🖼 Fotoğraf</button>
-          <button id="fileBtn" class="attach-btn" type="button">📎 Dosya ekle</button>
-          <button id="capabilitiesBtn" class="attach-btn" type="button">✧ Eklentiler & yetenekler</button>
-          <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-          <input id="photoInput" type="file" accept="image/*" multiple hidden>
-          <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" multiple hidden>
-        </div>
         <div id="attachmentTray" class="hidden" aria-live="polite"></div>
         <div class="composer-main">
+          <button id="moreBtn" class="plus-btn" type="button" aria-label="Araçları aç" aria-expanded="false" aria-controls="moreMenu">＋</button>
           <textarea id="message" rows="1" placeholder="LARA'ya ne yapmak istediğini anlat..." aria-label="Mesaj"></textarea>
-          <button id="micBtn" class="mic" title="Sesle yaz">🎙</button><button id="sendBtn" class="send" title="Gönder">↑</button><button id="stopBtn" class="mic hidden" title="Yanıtı durdur">■</button>
+          <button id="micBtn" class="mic" title="Sesle yaz" aria-label="Sesle yaz">🎙</button><button id="sendBtn" class="send" title="Gönder" aria-label="Gönder">↑</button><button id="stopBtn" class="mic hidden" title="Yanıtı durdur">■</button>
         </div>
-        <div class="composer-tools">
-          <div class="tool-group">
+        <div id="moreMenu" class="more-menu hidden" role="group" aria-label="LARA araçları">
+          <div class="more-menu-heading">Ekle ve kullan</div>
+          <div class="more-menu-grid">
+            <button id="cameraBtn" class="attach-btn" type="button"><span>📷</span><b>Kamera</b><small>Fotoğraf çek</small></button>
+            <button id="photoBtn" class="attach-btn" type="button"><span>🖼</span><b>Fotoğraflar</b><small>Galeriden seç</small></button>
+            <button id="fileBtn" class="attach-btn" type="button"><span>📎</span><b>Dosya ekle</b><small>Belge veya dosya seç</small></button>
+            <button id="capabilitiesBtn" class="attach-btn" type="button"><span>✧</span><b>Yetenekler</b><small>Çalışma alanını seç</small></button>
+          </div>
+          <div class="more-menu-settings">
+            <label class="more-menu-label" for="categorySelect">Çalışma alanı</label>
             <select id="categorySelect" class="category-select" aria-label="Çalışma kategorisi">
               <option value="general">✦ Genel asistan</option><option value="research">⌕ Araştırma</option><option value="writing">✎ Yazma & içerik</option><option value="coding">⌘ Yazılım & kod</option><option value="education">🎓 Eğitim</option><option value="business">▣ İş & finans</option><option value="planning">◈ Planlama</option><option value="analysis">▤ Veri & analiz</option><option value="translation">文 Çeviri & dil</option><option value="legal">⚖ Hukuk bilgisi</option><option value="health">♡ Sağlık bilgisi</option><option value="creative">✧ Yaratıcılık</option>
             </select>
             <button id="depthBtn" class="tool-chip" type="button" data-depth="quick">⚡ Hızlı yanıt</button>
             <button id="styleBtn" class="tool-chip" type="button">✧ Dengeli</button>
           </div>
-          <div class="tool-group"><span class="hint" style="margin:0">Enter gönderir · Shift+Enter alt satır</span></div>
+          <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+          <input id="photoInput" type="file" accept="image/*" multiple hidden>
+          <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" multiple hidden>
         </div>
       </div>
       <div class="hint">LARA hata yapabilir. Önemli bilgileri doğrula.</div>
@@ -786,12 +813,23 @@ async function sendMessage() {
 }
 $("sendBtn").addEventListener("click", sendMessage);
 
+function setMoreMenu(open) {
+  $("moreMenu").classList.toggle("hidden", !open);
+  $("moreBtn").setAttribute("aria-expanded", String(open));
+  $("moreBtn").setAttribute("aria-label", open ? "Araçları kapat" : "Araçları aç");
+}
+$("moreBtn").addEventListener("click", () => setMoreMenu($("moreMenu").classList.contains("hidden")));
+document.addEventListener("click", (event) => {
+  if (!$("moreMenu").classList.contains("hidden") && !event.target.closest("#moreMenu") && !event.target.closest("#moreBtn")) setMoreMenu(false);
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") setMoreMenu(false); });
 $("cameraBtn").addEventListener("click", () => $("cameraInput").click());
 $("photoBtn").addEventListener("click", () => $("photoInput").click());
 $("fileBtn").addEventListener("click", () => $("fileInput").click());
 ["cameraInput","photoInput","fileInput"].forEach((id) => $(id).addEventListener("change", async (event) => {
   await addSelectedFiles(event.target.files);
   event.target.value = "";
+  setMoreMenu(false);
 }));
 $("capabilitiesBtn").addEventListener("click", () => $("capabilityModal").classList.remove("hidden"));
 $("closeCapabilities").addEventListener("click", () => $("capabilityModal").classList.add("hidden"));
