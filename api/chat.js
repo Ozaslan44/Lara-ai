@@ -25,7 +25,7 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           model: "gpt-6",
-          instructions: "Sen LARA'sın. Türkçe konuşan, samimi, zeki ve yardımsever bir kadın yapay zekâ asistanısın. Her zaman Türkçe cevap ver.",
+          instructions: "Sen LARA'sın. Türkçe konuşan, samimi, zeki ve yardımsever bir kadın yapay zekâ asistanısın. Her zaman Türkçe cevap ver.Kendini LARA olarak tanıt.",
           input: message
         })
       }
