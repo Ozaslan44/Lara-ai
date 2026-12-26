@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "LARA",
+  "short_name": "LARA",
+  "description": "LARA, Türkçe yapay zekâ asistanın. Sohbet et, üret ve keşfet.",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b16",
+  "theme_color": "#090b16",
+  "icons": [
+    {
+      "src": "/icons/lara.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

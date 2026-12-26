@@ -3,8 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#100d1d">
-<title>LARA AI</title>
+<meta name="theme-color" content="#090b16">
+<meta name="description" content="LARA, Türkçe yapay zekâ asistanın. Sohbet et, üret ve keşfet.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/lara.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/lara.svg">
+<title>LARA</title>
 <style>
 :root{color-scheme:dark;--bg:#100d1d;--panel:#1b1529;--panel2:#251c37;--line:#38294e;--purple:#a66be0;--text:#f8f4ff;--muted:#b9aacb;--danger:#ff8b9b}
 *{box-sizing:border-box}
@@ -80,12 +87,87 @@ input:focus,textarea:focus{border-color:var(--purple)}
 .composer-wrap{padding:10px 10px max(12px,env(safe-area-inset-bottom))}
 .bubble{max-width:92%}
 }
+
+/* LARA mobile-first visual refresh */
+:root{--bg:#090b16;--panel:#111526;--panel2:#1a2035;--line:#29314b;--purple:#b79aff;--text:#f5f3ff;--muted:#9da8c2;--glow:#7656c8}
+body{background:radial-gradient(ellipse at 50% -20%,#292044 0,transparent 48%),var(--bg);letter-spacing:.005em}
+#authScreen{background:radial-gradient(circle at 50% 18%,#2b2050 0,transparent 38%);padding:22px}
+.auth-card{position:relative;overflow:hidden;background:linear-gradient(160deg,#171a30f2,#101424f5);border:1px solid #ffffff16;border-radius:30px;padding:34px 28px;box-shadow:0 28px 90px #0008;backdrop-filter:blur(18px)}
+.auth-card:before{content:"";position:absolute;width:220px;height:220px;right:-110px;top:-130px;border-radius:50%;background:#a77bff25;filter:blur(8px)}
+.brand-mark{background:linear-gradient(145deg,#d1b8ff,#7752c8 65%,#47318a);box-shadow:0 12px 34px #8e69e655;color:#fff;font-size:29px}
+.brand h1,.side-brand strong{color:#e6d9ff;letter-spacing:3px}
+.brand p{font-size:14px}
+.tabs{background:#0b1020;border:1px solid #ffffff0b;padding:5px}
+.tabs button{padding:12px}
+.tabs button.active{background:linear-gradient(135deg,#9d7ae8,#7253bd);color:#fff;box-shadow:0 5px 18px #8c68d544}
+.field{font-size:12px;font-weight:650;letter-spacing:.04em}
+input,textarea{background:#0c1120;border:1px solid #ffffff18;border-radius:15px;padding:15px;color:#fff}
+input:focus,textarea:focus{border-color:#b79aff;box-shadow:0 0 0 3px #a98bf322}
+.primary,.send{background:linear-gradient(135deg,#c8b2ff,#9471e7);color:#171126;border-radius:15px;box-shadow:0 8px 24px #8d6bdf35}
+#app{grid-template-columns:292px minmax(0,1fr);background:transparent}
+.sidebar{background:#0d1120eF;border-right:1px solid #ffffff12;padding:22px}
+.side-brand{margin-bottom:26px}
+.side-brand .brand-mark{border-radius:15px}
+.new-chat{background:linear-gradient(110deg,#25213d,#1a2035);border:1px solid #8e73d455;border-radius:14px;padding:14px;font-weight:650}
+.side-heading{font-weight:750;letter-spacing:.14em}
+.conversation{padding:12px;border-radius:12px}
+.conversation.active,.conversation:hover{background:#24213b;color:#fff}
+.account{border-color:#ffffff14;padding-top:18px}
+.avatar{background:linear-gradient(135deg,#9b7ce4,#49357c);color:#fff}
+.icon-btn{border:1px solid #ffffff18;background:#171d30;color:#c8c1dc;border-radius:12px;min-width:38px;min-height:38px}
+.main{background:linear-gradient(180deg,#10142680,#090b16)}
+.topbar{height:70px;border-color:#ffffff12;padding:0 26px;backdrop-filter:blur(16px)}
+.topbar strong{font-size:14px;letter-spacing:.02em}
+#chat{width:100%;max-width:100%;padding:32px max(22px,calc((100% - 820px)/2))}
+.welcome{margin:clamp(42px,11vh,110px) auto 0;max-width:620px;text-align:center}
+.welcome .brand-mark{width:88px;height:88px;border-radius:28px;font-size:38px;margin-bottom:24px}
+.welcome h2{font-size:clamp(27px,4vw,38px);letter-spacing:-.04em;margin:0 0 10px}
+.welcome p{font-size:15px;color:#aab2ca}
+.welcome:after{content:"KONUŞ • ÜRET • KEŞFET";display:block;margin:28px auto 0;color:#777f9d;font-size:10px;font-weight:750;letter-spacing:.22em}
+.msg{gap:12px;margin:22px 0}
+.bubble{padding:15px 18px;border-radius:20px;line-height:1.65;box-shadow:0 8px 26px #0002}
+.msg.user .bubble{background:linear-gradient(135deg,#7556bd,#4b3a83);border:1px solid #c7b2ff28;border-bottom-right-radius:7px}
+.msg.assistant .bubble{background:#141a2b;border:1px solid #ffffff12;border-bottom-left-radius:7px}
+.composer-wrap{padding:15px 22px max(18px,env(safe-area-inset-bottom));background:#090b16ed;border-color:#ffffff12;backdrop-filter:blur(20px)}
+.composer{max-width:850px;border-radius:22px;padding:9px;background:#151b2c;border:1px solid #ffffff1b;box-shadow:0 12px 40px #0004}
+.composer textarea{background:transparent;padding:11px 13px;min-height:46px}
+.send,.mic{min-width:46px;min-height:44px;border-radius:15px}
+.mic{background:#252c43;color:#e5dcff;border:1px solid #ffffff12}
+.hint{color:#6f7893;font-size:10px;margin-top:9px}
+#toast{bottom:110px;background:#202742;border:1px solid #ffffff20;box-shadow:0 12px 35px #0007}
+.modal-card{background:#12182a;border-color:#ffffff20;border-radius:24px}
+#installBtn{display:inline-flex;align-items:center;gap:7px;border:1px solid #a98cf566;background:#282344;color:#e8ddff;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:700}
+#installBtn.hidden{display:none!important}
+@media(max-width:720px){
+ body{background:radial-gradient(ellipse at 50% -18%,#2b2048 0,transparent 43%),#090b16}
+ #app{height:100dvh;min-height:100dvh;grid-template-columns:1fr}
+ .sidebar{background:#0e1324f7;border-right:1px solid #ffffff15}
+ .topbar{height:62px;padding:0 13px}
+ .topbar>div{gap:7px!important}
+ #chat{padding:20px 16px 26px}
+ .welcome{margin-top:clamp(62px,13vh,110px)}
+ .welcome .brand-mark{width:82px;height:82px;border-radius:26px;margin-bottom:22px}
+ .welcome h2{font-size:29px}
+ .welcome p{font-size:14px}
+ .composer-wrap{padding:10px 10px max(12px,env(safe-area-inset-bottom))}
+ .composer{gap:6px;padding:7px;border-radius:19px}
+ .composer textarea{font-size:16px;min-height:44px;padding:10px}
+ .send,.mic{min-width:43px;min-height:43px;padding:9px}
+ .hint{font-size:9px}
+ .bubble{max-width:94%;padding:13px 15px;font-size:14px}
+ .auth-card{padding:30px 22px;border-radius:26px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .brand-mark{animation:laraGlow 5s ease-in-out infinite}
+ @keyframes laraGlow{0%,100%{box-shadow:0 12px 34px #8e69e633}50%{box-shadow:0 14px 42px #aa83ff66}}
+}
+
 </style>
 </head>
 <body>
 <section id="authScreen">
   <div class="auth-card">
-    <div class="brand"><div class="brand-mark">💜</div><h1>LARA AI</h1><p>Kişisel yapay zekâ asistanın</p></div>
+    <div class="brand"><div class="brand-mark">✦</div><h1>LARA AI</h1><p>Kişisel yapay zekâ asistanın</p></div>
     <div class="tabs"><button id="loginTab" class="active" type="button">Giriş yap</button><button id="signupTab" type="button">Hesap oluştur</button></div>
     <form id="authForm">
       <label class="field" for="email">E-posta</label><input id="email" type="email" autocomplete="email" required placeholder="ornek@mail.com">
@@ -97,7 +179,7 @@ input:focus,textarea:focus{border-color:var(--purple)}
 </section>
 <section id="app" class="hidden">
   <aside id="sidebar" class="sidebar">
-    <div class="side-brand"><div class="brand-mark">💜</div><strong>LARA AI</strong></div>
+    <div class="side-brand"><div class="brand-mark">✦</div><strong>LARA AI</strong></div>
     <button id="newChat" class="new-chat">＋ Yeni sohbet</button>
     <div class="side-heading">SOHBETLERİN</div>
     <div id="conversationList"></div>
@@ -108,9 +190,9 @@ input:focus,textarea:focus{border-color:var(--purple)}
     </div>
   </aside>
   <main class="main">
-    <header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button id="mobileHistory" class="icon-btn" title="Sohbet geçmişi">☰</button><strong id="currentTitle">Yeni sohbet</strong></div><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlar">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
+    <header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button id="mobileHistory" class="icon-btn" title="Sohbet geçmişi">☰</button><strong id="currentTitle">Yeni sohbet</strong></div><div style="display:flex;gap:8px"><button id="installBtn" class="hidden" type="button">↓ Yükle</button><button id="mobileMemories" class="icon-btn" title="Notlar">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
     <div id="chat" aria-live="polite">
-      <div class="welcome"><div class="brand-mark">💜</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p></div>
+      <div class="welcome"><div class="brand-mark">✦</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p></div>
     </div>
     <div class="composer-wrap">
       <div class="composer"><textarea id="message" rows="1" placeholder="LARA'ya mesaj yaz..." aria-label="Mesaj"></textarea><button id="micBtn" class="mic" title="Sesle yaz">🎙</button><button id="sendBtn" class="send">Gönder</button></div>
@@ -128,6 +210,33 @@ input:focus,textarea:focus{border-color:var(--purple)}
 </div>
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm";
+
+
+let installPromptEvent = null;
+const installButton = $("installBtn");
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPromptEvent = event;
+  installButton.classList.remove("hidden");
+});
+installButton.addEventListener("click", async () => {
+  if (!installPromptEvent) {
+    toast("Chrome menüsünü açıp 'Uygulamayı yükle' veya 'Ana ekrana ekle' seçeneğine dokun.");
+    return;
+  }
+  installPromptEvent.prompt();
+  await installPromptEvent.userChoice;
+  installPromptEvent = null;
+  installButton.classList.add("hidden");
+});
+window.addEventListener("appinstalled", () => {
+  installPromptEvent = null;
+  installButton.classList.add("hidden");
+  toast("LARA telefona yüklendi. 💜");
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("PWA worker:", error)));
+}
 
 const SUPABASE_URL = "https://dddmfybjicaboaamvwox.supabase.co";
 const SUPABASE_KEY = "sb_publishable_4skPpo6rOolCbrfsy2bW2A_8hvPLY8H";
@@ -224,7 +333,7 @@ async function openConversation(id) {
 function showWelcome() {
   const div = document.createElement("div");
   div.className = "welcome";
-  div.innerHTML = '<div class="brand-mark">💜</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p>';
+  div.innerHTML = '<div class="brand-mark">✦</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p>';
   $("chat").appendChild(div);
 }
 function instantGreeting(message) {
@@ -239,12 +348,12 @@ function instantGreeting(message) {
     "hey", "hello", "nasılsın", "naber", "iyi misin"
   ].map((value) => value.trim()));
   if (!greetings.has(normalized)) return null;
-  if (normalized === "günaydın") return "Günaydın kanki! 💜 Buradayım, bugün ne yapıyoruz?";
-  if (normalized === "iyi geceler") return "İyi geceler kanki. 💜 Güzelce dinlen.";
-  if (normalized === "iyi akşamlar") return "İyi akşamlar kanki! 💜 Nasıl gidiyor?";
-  if (normalized === "iyi günler") return "Sana da iyi günler kanki! 💜";
-  if (normalized === "nasılsın" || normalized === "iyi misin" || normalized === "naber") return "İyiyim kanki, buradayım. 💜 Sen nasılsın?";
-  return "Merhaba kanki! 💜 Buradayım, nasıl yardımcı olayım?";
+  if (normalized === "günaydın") return "Günaydın kanki! ✦ Buradayım, bugün ne yapıyoruz?";
+  if (normalized === "iyi geceler") return "İyi geceler kanki. ✦ Güzelce dinlen.";
+  if (normalized === "iyi akşamlar") return "İyi akşamlar kanki! ✦ Nasıl gidiyor?";
+  if (normalized === "iyi günler") return "Sana da iyi günler kanki! ✦";
+  if (normalized === "nasılsın" || normalized === "iyi misin" || normalized === "naber") return "İyiyim kanki, buradayım. ✦ Sen nasılsın?";
+  return "Merhaba kanki! ✦ Buradayım, nasıl yardımcı olayım?";
 }
 
 function addMessage(text, role) {
@@ -405,6 +514,8 @@ function cleanTextForSpeech(text) {
     .replace(/~~(.*?)~~/gs, "$1")
     // Strip emoji and pictographic symbols so they are not read aloud by Android TTS.
     .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, " ")
+    // Strip any leftover Markdown punctuation so Android TTS does not read symbols aloud.
+    .replace(/[*_#~|]/g, " ")
     .replace(/[\t ]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -444,7 +555,6 @@ $("micBtn").addEventListener("click", async () => {
     recognition.continuous = false;
     recognition.onstart = () => {
       $("micBtn").textContent = "🔴";
-      $("micBtn").disabled = false;
       toast("Dinliyorum…");
     };
     recognition.onresult = (event) => {

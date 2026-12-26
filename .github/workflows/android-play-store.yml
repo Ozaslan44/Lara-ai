@@ -1,0 +1,152 @@
+name: Build LARA Android app for Google Play
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-play-store.yml"
+      - "icons/lara.svg"
+  push:
+    branches:
+      - main
+      - feat/google-play-aab-20261226
+    paths:
+      - ".github/workflows/android-play-store.yml"
+      - "icons/lara.svg"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Create Capacitor Android project
+        run: |
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/assets@4 sharp
+          mkdir -p www assets
+          cat > www/index.html <<'EOF'
+          <!doctype html>
+          <html lang="tr">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+          <body><p>LARA açılıyor…</p></body>
+          </html>
+          EOF
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.ozaslan44.laraai",
+            "appName": "LARA",
+            "webDir": "www",
+            "server": {
+              "url": "https://lara-ai-omega.vercel.app",
+              "cleartext": false
+            }
+          }
+          EOF
+          node --input-type=module <<'NODE'
+          import sharp from "sharp";
+          const icon = await sharp("icons/lara.svg").resize(1024, 1024).png().toBuffer();
+          await sharp({ create: { width: 2732, height: 2732, channels: 4, background: "#090b16" } })
+            .composite([{ input: icon, gravity: "centre" }])
+            .png()
+            .toFile("assets/splash.png");
+          await sharp("icons/lara.svg").resize(1024, 1024).png().toFile("assets/icon.png");
+          NODE
+          npx cap add android
+          npx capacitor-assets generate --android
+          npx cap sync android
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          permission = '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+          if "android.permission.RECORD_AUDIO" not in source:
+              source = source.replace("    <application", permission + "    <application", 1)
+          manifest.write_text(source)
+          PY
+
+      - name: Configure Android release signing when secrets exist
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets are not configured. A debug APK will be built; signed Play Store AAB is skipped."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/lara-upload-key.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          source = path.read_text()
+          signing = """
+              signingConfigs {
+                  release {
+                      storeFile file("lara-upload-key.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          """
+          if "signingConfigs {" not in source:
+              source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
+          source, count = re.subn(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", source, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely attach release signing configuration.")
+          path.write_text(source)
+          PY
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build debug APK for device testing
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Build signed Android App Bundle for Google Play
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease
+
+      - name: Upload Android test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LARA-Android-test-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload signed Google Play AAB
+        if: steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: LARA-Google-Play-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
