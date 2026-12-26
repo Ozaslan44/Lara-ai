@@ -16,8 +16,12 @@ const SYSTEM_PROMPT = [
   "Kullanıcı açıkça istemedikçe onun adına dış sistemlerde işlem yaptığını iddia etme."
 ].join("\n");
 
-function sendError(res, status, error) {
-  return res.status(status).json({ error });
+function sendError(res, status, error, code = "LARA_REQUEST_FAILED") {
+  return res.status(status).json({
+    error,
+    code,
+    requestId: res.getHeader("X-Lara-Request-Id") || null
+  });
 }
 
 async function supabaseFetch(path, token, options = {}) {
@@ -34,16 +38,27 @@ async function supabaseFetch(path, token, options = {}) {
 }
 
 export default async function handler(req, res) {
+  const requestId = crypto.randomUUID();
+  let stage = "request_start";
+  res.setHeader("X-Lara-Request-Id", requestId);
+
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return sendError(res, 405, "Bu istek yöntemi desteklenmiyor.");
   }
 
   if (!SUPABASE_URL || !SUPABASE_KEY || !OPENAI_API_KEY) {
-    return sendError(res, 500, "Sunucu ayarları eksik. Vercel ortam değişkenlerini kontrol et.");
+    const missing = [
+      !SUPABASE_URL && "SUPABASE_URL",
+      !SUPABASE_KEY && "SUPABASE_ANON_KEY",
+      !OPENAI_API_KEY && "OPENAI_API_KEY"
+    ].filter(Boolean);
+    console.error("LARA configuration error:", JSON.stringify({ requestId, missing }));
+    return sendError(res, 500, "Sunucu yapılandırması eksik (" + missing.join(", ") + ").", "MISSING_ENVIRONMENT");
   }
 
   try {
+    stage = "supabase_auth";
     const authHeader = req.headers.authorization || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
     if (!token) return sendError(res, 401, "Oturum açmalısın.");
@@ -114,6 +129,7 @@ export default async function handler(req, res) {
     // çağrısından önceki gereksiz seri veritabanı beklemesi azaltılır.
     // Önce kullanıcı mesajını kaydet. Geçmiş sorgusu bundan sonra çalıştığı için
     // aynı mesajın sorguya girip bir kez daha elle eklenmesi engellenir.
+    stage = "save_user_message_and_read_memories";
     const [saveResponse, memoryResponse] = await Promise.all([
       supabaseFetch("/rest/v1/messages", token, {
         method: "POST",
@@ -137,6 +153,7 @@ export default async function handler(req, res) {
       return sendError(res, 500, "Mesaj kaydedilemedi. Veritabanı izinlerini kontrol et.");
     }
 
+    stage = "read_conversation_history";
     const historyResponse = await supabaseFetch(
       "/rest/v1/messages?conversation_id=eq." + encodeURIComponent(conversationId) +
       "&select=role,content,created_at&order=created_at.desc&limit=19",
@@ -155,6 +172,7 @@ export default async function handler(req, res) {
       ? "\nKULLANICININ KAYITLI NOTLARI:\n" + memories.map((m) => "- [" + (m.category || "genel") + "] " + m.content).join("\n")
       : "";
 
+    stage = "openai_request";
     const aiResponse = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
@@ -177,11 +195,23 @@ export default async function handler(req, res) {
 
     if (!aiResponse.ok) {
       const aiData = await aiResponse.json().catch(() => ({}));
-      console.error("OpenAI API error:", aiResponse.status, aiData);
-      return sendError(res, 502, aiData.error?.message || "Yapay zekâ servisine bağlanılamadı.");
+      const providerCode = aiData.error?.code || aiData.error?.type || "OPENAI_REQUEST_FAILED";
+      console.error("LARA upstream error:", JSON.stringify({
+        requestId, stage, provider: "openai", status: aiResponse.status,
+        code: providerCode, message: aiData.error?.message || "No provider message"
+      }));
+      const providerMessages = {
+        invalid_api_key: "Yapay zekâ bağlantı anahtarı geçersiz. Sunucu yöneticisi API anahtarını kontrol etmeli.",
+        insufficient_quota: "Yapay zekâ API bakiyesi veya kullanım limiti yetersiz.",
+        rate_limit_exceeded: "Yapay zekâ servisi geçici olarak yoğun. Biraz sonra yeniden dene.",
+        model_not_found: "Seçili yapay zekâ modeli bu API hesabında kullanılamıyor."
+      };
+      const userMessage = providerMessages[providerCode] || aiData.error?.message || "Yapay zekâ servisi isteği reddetti.";
+      return sendError(res, 502, userMessage, String(providerCode));
     }
     if (!aiResponse.body) return sendError(res, 502, "Yapay zekâ canlı yanıt vermedi.");
 
+    stage = "openai_stream";
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
@@ -230,6 +260,7 @@ export default async function handler(req, res) {
     }
     if (!reply.trim()) throw new Error("LARA yanıt oluşturamadı.");
 
+    stage = "save_assistant_message";
     const assistantSave = await supabaseFetch("/rest/v1/messages", token, {
       method: "POST",
       headers: { Prefer: "return=minimal" },
@@ -258,11 +289,18 @@ export default async function handler(req, res) {
     res.write("data: " + JSON.stringify({ done: true }) + "\n\n");
     return res.end();
   } catch (error) {
-    console.error("LARA API error:", error);
+    console.error("LARA API error:", JSON.stringify({
+      requestId, stage, name: error?.name || "Error",
+      message: error?.message || "Unknown error"
+    }));
     if (res.headersSent) {
-      res.write("data: " + JSON.stringify({ error: error.message || "Yanıt sırasında hata oluştu." }) + "\n\n");
+      res.write("data: " + JSON.stringify({
+        error: error.message || "Yanıt sırasında hata oluştu.",
+        code: error.code || "STREAM_FAILED",
+        requestId
+      }) + "\n\n");
       return res.end();
     }
-    return sendError(res, 500, error.message || "Beklenmeyen bir sunucu hatası oluştu.");
+    return sendError(res, 500, error.message || "Beklenmeyen bir sunucu hatası oluştu.", error.code || "INTERNAL_ERROR");
   }
 }
