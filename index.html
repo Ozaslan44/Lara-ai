@@ -269,8 +269,7 @@ async function sendMessage() {
     pending.remove();
     addMessage(data.reply, "assistant");
     speak(data.reply);
-    const { data: existing } = await supabase.from("messages").select("id").eq("conversation_id", currentConversation).limit(2);
-    if (existing && existing.length <= 2) {
+    if ($("currentTitle").textContent === "Yeni sohbet") {
       const title = message.slice(0, 42);
       await supabase.from("conversations").update({ title, updated_at: new Date().toISOString() }).eq("id", currentConversation);
       $("currentTitle").textContent = title;
