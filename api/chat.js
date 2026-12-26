@@ -42,7 +42,7 @@ export default async function handler(req, res) {
     return sendError(res, 405, "Bu istek yöntemi desteklenmiyor.");
   }
 
-  if (!SUPABASE_URL || !SUPABASE_KEY || !OPENAI_API_KEY) {
+  if (!SUPABASE_URL || !SUPABASE_KEY || (!OPENAI_API_KEY && !GEMINI_API_KEY)) {
     return sendError(res, 500, "Sunucu ayarları eksik. Vercel ortam değişkenlerini kontrol et.");
   }
 
@@ -120,8 +120,8 @@ export default async function handler(req, res) {
 
     const primaryModel = process.env.OPENAI_MODEL || "gpt-6-luna";
     const fallbackModel = process.env.OPENAI_FALLBACK_MODEL || "";
-    const providers = [
-      {
+    const providers = [];
+    if (OPENAI_API_KEY) providers.push({
         name: "OpenAI primary",
         request: () => fetch("https://api.openai.com/v1/responses", {
           method: "POST",
@@ -140,9 +140,8 @@ export default async function handler(req, res) {
             stream: true
           })
         })
-      }
-    ];
-
+      });
+    
     if (fallbackModel && fallbackModel !== primaryModel) {
       providers.push({
         name: "OpenAI fallback",
