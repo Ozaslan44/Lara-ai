@@ -9,6 +9,8 @@
 Paket kimliği yayımlandıktan sonra değiştirilemez. Yeni bir uygulama kimliğiyle yeni Play Store kaydı gerekir.
 
 ## Android derleme
+
+Derleme Capacitor 8 kullanır ve Android 16 / API 36 hedefler. Google Play, 31 Ağustos 2026'dan itibaren yeni uygulamaların en az API 36 hedeflemesini istiyor.
 GitHub Actions içindeki **Build LARA Android app for Google Play** iş akışı:
 1. Capacitor Android projesini üretir.
 2. Mevcut LARA web uygulamasını güvenli HTTPS üzerinden açar.
