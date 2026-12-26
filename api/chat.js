@@ -90,10 +90,10 @@ export default async function handler(req, res) {
     for (const file of attachments) {
       if (!file || typeof file.name !== "string") continue;
       if (typeof file.text === "string") {
-        extraContent.push({type:"input_text",text:"Dosya: "+file.name+"\\n"+file.text.slice(0,50000)});
-      } else if (typeof file.dataUrl === "string" && /^data:image\\/(png|jpeg|jpg|webp|gif);base64,/i.test(file.dataUrl) && file.dataUrl.length <= 2800000) {
+        extraContent.push({type:"input_text",text:"Dosya: "+file.name+"\n"+file.text.slice(0,50000)});
+      } else if (typeof file.dataUrl === "string" && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(file.dataUrl) && file.dataUrl.length <= 2800000) {
         extraContent.push({type:"input_image",image_url:file.dataUrl,detail:"auto"});
-      } else if (file.type === "application/pdf" && typeof file.dataUrl === "string" && /^data:application\\/pdf;base64,/i.test(file.dataUrl) && file.dataUrl.length <= 2800000) {
+      } else if (file.type === "application/pdf" && typeof file.dataUrl === "string" && /^data:application\/pdf;base64,/i.test(file.dataUrl) && file.dataUrl.length <= 2800000) {
         extraContent.push({type:"input_file",filename:file.name.slice(0,120),file_data:file.dataUrl});
       }
     }
@@ -163,7 +163,7 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-6-luna",
-        instructions: SYSTEM_PROMPT + "\\n\\nKATEGORİ:\\n" + categoryPrompt + "\\nYANIT AYARLARI:\\n" + responseMode + "\\n" + style + memoryText,
+        instructions: SYSTEM_PROMPT + "\n\nKATEGORİ:\n" + categoryPrompt + "\nYANIT AYARLARI:\n" + responseMode + "\n" + style + memoryText,
         input: history.map((item, index) => ({
           role: item.role === "assistant" ? "assistant" : "user",
           content: index === history.length - 1 && extraContent.length
