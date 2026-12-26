@@ -1,143 +1,382 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100d1d">
 <title>LARA AI</title>
 <style>
+:root{color-scheme:dark;--bg:#100d1d;--panel:#1b1529;--panel2:#251c37;--line:#38294e;--purple:#a66be0;--text:#f8f4ff;--muted:#b9aacb;--danger:#ff8b9b}
 *{box-sizing:border-box}
-body{
-margin:0;
-font-family:Arial,sans-serif;
-background:#100d1d;
-color:white;
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100dvh}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}
+#authScreen{min-height:100dvh;display:grid;place-items:center;padding:24px}
+.auth-card{width:min(100%,420px);background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:0 24px 80px #0005}
+.brand{text-align:center;margin-bottom:24px}
+.brand-mark{width:66px;height:66px;margin:auto;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#9d62d5,#54317f);font-size:30px}
+.brand h1{font-size:28px;letter-spacing:2px;color:#e0baff;margin:12px 0 2px}
+.brand p,.muted{color:var(--muted)}
+.tabs{display:flex;background:#100d1d;padding:4px;border-radius:13px;margin:20px 0}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:10px;border-radius:10px}
+.tabs button.active{background:var(--panel2);color:white}
+.field{display:block;width:100%;margin:12px 0 5px;color:var(--muted);font-size:13px}
+input,textarea{width:100%;background:#120f1e;color:white;border:1px solid var(--line);border-radius:12px;padding:13px;outline:none}
+input:focus,textarea:focus{border-color:var(--purple)}
+.primary{background:var(--purple);color:#160d20;border:0;border-radius:12px;padding:13px 18px;font-weight:750}
+.full{width:100%;margin-top:18px}
+.status{min-height:22px;color:var(--muted);font-size:13px;margin-top:12px}
+#app{height:100dvh;display:grid;grid-template-columns:280px 1fr;overflow:hidden}
+.sidebar{background:#151020;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:18px}
+.side-brand{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.side-brand .brand-mark{width:42px;height:42px;border-radius:14px;font-size:20px;margin:0}
+.side-brand strong{color:#e0baff;font-size:18px;letter-spacing:1px}
+.new-chat{width:100%;text-align:left;background:var(--panel2);color:white;border:1px solid var(--line);padding:12px;border-radius:12px}
+.side-heading{font-size:11px;color:var(--muted);letter-spacing:1.2px;margin:22px 0 8px}
+#conversationList{overflow:auto;flex:1}
+.conversation{width:100%;display:block;text-align:left;background:transparent;border:0;color:var(--muted);padding:10px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conversation.active,.conversation:hover{background:var(--panel2);color:white}
+.account{border-top:1px solid var(--line);padding-top:14px;display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#533479;display:grid;place-items:center}
+.account-info{min-width:0;flex:1}
+.account-info strong,.account-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-info small{color:var(--muted);font-size:11px}
+.icon-btn{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.topbar strong{font-size:14px}
+#chat{flex:1;overflow:auto;padding:28px max(20px,calc((100% - 780px)/2));scroll-behavior:smooth}
+.welcome{text-align:center;margin:12vh auto 0;max-width:540px}
+.welcome .brand-mark{width:76px;height:76px;font-size:34px}
+.welcome h2{font-size:27px;margin:18px 0 6px}
+.welcome p{color:var(--muted)}
+.msg{display:flex;margin:18px 0;gap:10px;align-items:flex-start}
+.msg.user{justify-content:flex-end}
+.bubble{max-width:min(85%,680px);padding:13px 16px;border-radius:17px;background:var(--panel2);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user .bubble{background:#674093}
+.msg.assistant .bubble{border:1px solid var(--line)}
+.composer-wrap{padding:12px 20px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#100d1d}
+.composer{max-width:820px;margin:auto;display:flex;gap:9px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px}
+.composer textarea{border:0;background:transparent;resize:none;max-height:150px;min-height:44px;padding:10px}
+.send,.mic{flex-shrink:0;border:0;border-radius:12px;padding:11px 14px;background:var(--purple);color:#170e20;font-weight:700}
+.mic{background:var(--panel2);color:white}
+.hint{text-align:center;color:#81748f;font-size:11px;margin:7px 0 0}
+#toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#302542;border:1px solid var(--line);border-radius:12px;padding:10px 14px;max-width:90%;z-index:9}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:20px;z-index:10}
+.modal-card{width:min(100%,480px);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.modal-card h3{margin-top:0}
+.memory-row{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0}
+.memory-row p{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:720px){
+#app{grid-template-columns:1fr}
+.sidebar{display:none}
+.topbar{height:56px;padding:0 14px}
+#chat{padding:18px 14px}
+.welcome{margin-top:10vh}
+.welcome h2{font-size:23px}
+.composer-wrap{padding:10px 10px max(12px,env(safe-area-inset-bottom))}
+.bubble{max-width:92%}
 }
-header{
-padding:22px;
-text-align:center;
-background:#211638;
-border-bottom:1px solid #7048a0;
-}
-header h1{color:#d7a8ff;margin:5px}
-header p{color:#c4b4d5}
-#chat{
-height:65vh;
-overflow-y:auto;
-padding:16px;
-}
-.msg{
-padding:13px;
-margin:12px 0;
-border-radius:15px;
-max-width:85%;
-line-height:1.5;
-}
-.user{background:#6940a0;margin-left:auto}
-.lara{background:#302542;margin-right:auto}
-.controls{
-position:fixed;
-bottom:0;
-width:100%;
-padding:15px;
-background:#211638;
-}
-input{
-width:68%;
-padding:14px;
-border:0;
-border-radius:20px;
-background:#392d4b;
-color:white;
-}
-button{
-padding:13px;
-border:0;
-border-radius:18px;
-background:#a66be0;
-color:white;
-font-weight:bold;
-}
-#status{text-align:center;color:#c9a5ed;padding:5px}
 </style>
 </head>
 <body>
-
-<header>
-<h1>💜 LARA AI</h1>
-<p>Senin Türkçe yapay zekâ asistanın</p>
-</header>
-
-<div id="chat">
-<div class="msg lara">
-Merhaba! Ben LARA. 💜
-Seninle tanıştığıma sevindim.
-Birlikte neler yapacağız?
+<section id="authScreen">
+  <div class="auth-card">
+    <div class="brand"><div class="brand-mark">💜</div><h1>LARA AI</h1><p>Kişisel yapay zekâ asistanın</p></div>
+    <div class="tabs"><button id="loginTab" class="active" type="button">Giriş yap</button><button id="signupTab" type="button">Hesap oluştur</button></div>
+    <form id="authForm">
+      <label class="field" for="email">E-posta</label><input id="email" type="email" autocomplete="email" required placeholder="ornek@mail.com">
+      <label class="field" for="password">Şifre</label><input id="password" type="password" minlength="6" autocomplete="current-password" required placeholder="En az 6 karakter">
+      <button id="authSubmit" class="primary full" type="submit">Giriş yap</button>
+    </form>
+    <div id="authStatus" class="status" role="status"></div>
+  </div>
+</section>
+<section id="app" class="hidden">
+  <aside class="sidebar">
+    <div class="side-brand"><div class="brand-mark">💜</div><strong>LARA AI</strong></div>
+    <button id="newChat" class="new-chat">＋ Yeni sohbet</button>
+    <div class="side-heading">SOHBETLERİN</div>
+    <div id="conversationList"></div>
+    <div class="account">
+      <div class="avatar">✦</div><div class="account-info"><strong id="userEmail">Hesap</strong><small>Güvenli oturum</small></div>
+      <button id="memoriesBtn" class="icon-btn" title="Kayıtlı notlar">✎</button>
+      <button id="logoutBtn" class="icon-btn" title="Çıkış yap">↪</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><strong id="currentTitle">Yeni sohbet</strong><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlar">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
+    <div id="chat" aria-live="polite">
+      <div class="welcome"><div class="brand-mark">💜</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p></div>
+    </div>
+    <div class="composer-wrap">
+      <div class="composer"><textarea id="message" rows="1" placeholder="LARA'ya mesaj yaz..." aria-label="Mesaj"></textarea><button id="micBtn" class="mic" title="Sesle yaz">🎙</button><button id="sendBtn" class="send">Gönder</button></div>
+      <div class="hint">LARA yanıtları sohbet geçmişine hesabında kaydedilir.</div>
+    </div>
+  </main>
+</section>
+<div id="toast" class="hidden" role="status"></div>
+<div id="memoryModal" class="modal hidden">
+  <div class="modal-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Kayıtlı notlarım</h3><button id="closeMemories" class="icon-btn">✕</button></div>
+    <p class="muted">LARA'nın sonraki sohbetlerde hatırlamasını istediğin bilgileri buraya ekleyebilirsin.</p>
+    <form id="memoryForm"><textarea id="memoryInput" rows="3" maxlength="1000" placeholder="Örn. Yanıtları kısa ve Türkçe tercih ederim."></textarea><button class="primary full" type="submit">Notu kaydet</button></form>
+    <div id="memoryList"></div>
+  </div>
 </div>
-</div>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm";
 
-<div class="controls">
-<div id="status">LARA seni dinlemeye hazır</div>
-<input id="message" placeholder="LARA'ya bir şey yaz...">
-<button onclick="sendMessage()">Gönder</button>
-<button onclick="listen()">🎤</button>
-</div>
+const SUPABASE_URL = "https://dddmfybjicaboaamvwox.supabase.co";
+const SUPABASE_KEY = "sb_publishable_4skPpo6rOolCbrfsy2bW2A_8hvPLY8H";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+let mode = "login";
+let currentUser = null;
+let currentConversation = null;
+let busy = false;
 
-<script>
-const chat=document.getElementById("chat");
-
-function addMessage(text,type){
-const div=document.createElement("div");
-div.className="msg "+type;
-div.textContent=text;
-chat.appendChild(div);
-chat.scrollTop=chat.scrollHeight;
+function toast(message) {
+  $("toast").textContent = message;
+  $("toast").classList.remove("hidden");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => $("toast").classList.add("hidden"), 3200);
 }
-
-function speak(text){
-const voice=new SpeechSynthesisUtterance(text);
-voice.lang="tr-TR";
-voice.rate=1;
-speechSynthesis.speak(voice);
+function setAuthMode(next) {
+  mode = next;
+  $("loginTab").classList.toggle("active", mode === "login");
+  $("signupTab").classList.toggle("active", mode === "signup");
+  $("authSubmit").textContent = mode === "login" ? "Giriş yap" : "Hesap oluştur";
+  $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
+  $("authStatus").textContent = "";
 }
+$("loginTab").addEventListener("click", () => setAuthMode("login"));
+$("signupTab").addEventListener("click", () => setAuthMode("signup"));
 
-async function sendMessage(){
-const input=document.getElementById("message");
-const text=input.value.trim();
-if(!text)return;
-
-addMessage(text,"user");
-input.value="";
-
-try{
-const response=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message:text})
+$("authForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  $("authSubmit").disabled = true;
+  $("authStatus").textContent = "Bağlanıyor...";
+  try {
+    const result = mode === "login"
+      ? await supabase.auth.signInWithPassword({ email, password })
+      : await supabase.auth.signUp({ email, password });
+    if (result.error) throw result.error;
+    if (mode === "signup" && !result.data.session) {
+      $("authStatus").textContent = "Hesap oluşturuldu. E-postana gelen doğrulama bağlantısına tıkla, sonra giriş yap.";
+      return;
+    }
+    await startApp(result.data.user);
+  } catch (error) {
+    $("authStatus").textContent = error.message || "İşlem tamamlanamadı.";
+  } finally {
+    $("authSubmit").disabled = false;
+  }
 });
-if(!response.ok)throw new Error();
-const data=await response.json();
-addMessage(data.reply,"lara");
-speak(data.reply);
-}catch(error){
-addMessage("Şu anda yapay zekâ bağlantım henüz kurulmadı. Birazdan birlikte tamamlayacağız. 💜","lara");
-}
-}
 
-function listen(){
-const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!Recognition){
-alert("Ses tanıma bu tarayıcıda desteklenmiyor.");
-return;
+async function startApp(user) {
+  currentUser = user;
+  $("authScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("userEmail").textContent = user.email || "Hesabım";
+  await loadConversations();
+  if (!currentConversation) await createConversation();
 }
-const recognition=new Recognition();
-recognition.lang="tr-TR";
-recognition.onstart=()=>document.getElementById("status").textContent="Seni dinliyorum...";
-recognition.onresult=(event)=>{
-document.getElementById("message").value=event.results[0][0].transcript;
-};
-recognition.onend=()=>document.getElementById("status").textContent="LARA seni dinlemeye hazır";
-recognition.start();
+async function loadConversations() {
+  const { data, error } = await supabase.from("conversations").select("id,title,updated_at").order("updated_at", { ascending: false }).limit(50);
+  if (error) throw error;
+  $("conversationList").replaceChildren();
+  (data || []).forEach((conversation) => {
+    const button = document.createElement("button");
+    button.className = "conversation" + (conversation.id === currentConversation ? " active" : "");
+    button.textContent = conversation.title || "Yeni sohbet";
+    button.title = button.textContent;
+    button.addEventListener("click", () => openConversation(conversation.id));
+    $("conversationList").appendChild(button);
+  });
+}
+async function createConversation() {
+  const { data, error } = await supabase.from("conversations").insert({ user_id: currentUser.id, title: "Yeni sohbet" }).select("id").single();
+  if (error) throw error;
+  currentConversation = data.id;
+  $("currentTitle").textContent = "Yeni sohbet";
+  $("chat").replaceChildren();
+  await loadConversations();
+  $("message").focus();
+}
+async function openConversation(id) {
+  currentConversation = id;
+  const { data: conversation, error: cError } = await supabase.from("conversations").select("title").eq("id", id).single();
+  if (cError) return toast("Sohbet açılamadı.");
+  $("currentTitle").textContent = conversation.title || "Sohbet";
+  $("chat").replaceChildren();
+  const { data, error } = await supabase.from("messages").select("role,content").eq("conversation_id", id).order("created_at", { ascending: true }).limit(100);
+  if (error) return toast("Sohbet geçmişi yüklenemedi.");
+  if (!data.length) showWelcome();
+  data.forEach((item) => addMessage(item.content, item.role));
+  await loadConversations();
+}
+function showWelcome() {
+  const div = document.createElement("div");
+  div.className = "welcome";
+  div.innerHTML = '<div class="brand-mark">💜</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p>';
+  $("chat").appendChild(div);
+}
+function addMessage(text, role) {
+  const welcome = $("chat").querySelector(".welcome");
+  if (welcome) welcome.remove();
+  const row = document.createElement("div");
+  row.className = "msg " + (role === "user" ? "user" : "assistant");
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+  row.appendChild(bubble);
+  $("chat").appendChild(row);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+async function sendMessage() {
+  if (busy) return;
+  const input = $("message");
+  const message = input.value.trim();
+  if (!message) return;
+  if (!currentConversation) await createConversation();
+  busy = true;
+  $("sendBtn").disabled = true;
+  input.value = "";
+  input.style.height = "44px";
+  addMessage(message, "user");
+  const pending = document.createElement("div");
+  pending.className = "msg assistant";
+  pending.innerHTML = '<div class="bubble">LARA düşünüyor…</div>';
+  $("chat").appendChild(pending);
+  $("chat").scrollTop = $("chat").scrollHeight;
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) throw new Error("Oturumun sona ermiş. Yeniden giriş yap.");
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ message, conversation_id: currentConversation })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "LARA yanıt veremedi.");
+    pending.remove();
+    addMessage(data.reply, "assistant");
+    speak(data.reply);
+    const { data: existing } = await supabase.from("messages").select("id").eq("conversation_id", currentConversation).limit(2);
+    if (existing && existing.length <= 2) {
+      const title = message.slice(0, 42);
+      await supabase.from("conversations").update({ title, updated_at: new Date().toISOString() }).eq("id", currentConversation);
+      $("currentTitle").textContent = title;
+    }
+    await loadConversations();
+  } catch (error) {
+    pending.remove();
+    addMessage("Bir sorun oluştu: " + (error.message || "Bağlantı hatası"), "assistant");
+  } finally {
+    busy = false;
+    $("sendBtn").disabled = false;
+    input.focus();
+  }
+}
+$("sendBtn").addEventListener("click", sendMessage);
+$("newChat").addEventListener("click", () => createConversation().catch((e) => toast(e.message)));
+$("mobileNewChat").addEventListener("click", () => createConversation().catch((e) => toast(e.message)));
+$("message").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
+});
+$("message").addEventListener("input", (event) => {
+  event.target.style.height = "44px";
+  event.target.style.height = Math.min(event.target.scrollHeight, 150) + "px";
+});
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "tr-TR";
+  utterance.rate = 1;
+  window.speechSynthesis.speak(utterance);
+}
+$("micBtn").addEventListener("click", () => {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) return toast("Bu tarayıcı sesle yazmayı desteklemiyor.");
+  const recognition = new Recognition();
+  recognition.lang = "tr-TR";
+  recognition.interimResults = false;
+  recognition.onstart = () => { $("micBtn").textContent = "🔴"; };
+  recognition.onresult = (event) => {
+    $("message").value = event.results[0][0].transcript;
+    $("message").dispatchEvent(new Event("input"));
+    $("message").focus();
+  };
+  recognition.onerror = () => toast("Mikrofon kullanılamadı. Tarayıcı iznini kontrol et.");
+  recognition.onend = () => { $("micBtn").textContent = "🎙"; };
+  recognition.start();
+});
+async function loadMemories() {
+  const { data, error } = await supabase.from("memories").select("id,content,category").order("updated_at", { ascending: false });
+  if (error) return toast("Notlar yüklenemedi.");
+  $("memoryList").replaceChildren();
+  (data || []).forEach((memory) => {
+    const row = document.createElement("div");
+    row.className = "memory-row";
+    const p = document.createElement("p");
+    p.textContent = memory.content;
+    const del = document.createElement("button");
+    del.className = "icon-btn";
+    del.textContent = "Sil";
+    del.addEventListener("click", async () => {
+      const result = await supabase.from("memories").delete().eq("id", memory.id);
+      if (result.error) return toast("Not silinemedi.");
+      await loadMemories();
+    });
+    row.append(p, del);
+    $("memoryList").appendChild(row);
+  });
+  if (!data?.length) $("memoryList").textContent = "Henüz kayıtlı not yok.";
+}
+function showMemories() {
+  $("memoryModal").classList.remove("hidden");
+  loadMemories();
+}
+$("memoriesBtn").addEventListener("click", showMemories);
+$("mobileMemories").addEventListener("click", showMemories);
+$("closeMemories").addEventListener("click", () => $("memoryModal").classList.add("hidden"));
+$("memoryForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const content = $("memoryInput").value.trim();
+  if (!content) return;
+  const { error } = await supabase.from("memories").insert({ user_id: currentUser.id, content, category: "general" });
+  if (error) return toast("Not kaydedilemedi: " + error.message);
+  $("memoryInput").value = "";
+  await loadMemories();
+  toast("Notun kaydedildi.");
+});
+$("logoutBtn").addEventListener("click", async () => {
+  await supabase.auth.signOut();
+  currentUser = null;
+  currentConversation = null;
+  $("app").classList.add("hidden");
+  $("authScreen").classList.remove("hidden");
+  $("chat").replaceChildren();
+  showWelcome();
+});
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    currentUser = null;
+    currentConversation = null;
+    $("app").classList.add("hidden");
+    $("authScreen").classList.remove("hidden");
+  }
+});
+const { data: initialSession } = await supabase.auth.getSession();
+if (initialSession.session?.user) {
+  try { await startApp(initialSession.session.user); }
+  catch (error) { toast("Uygulama başlatılamadı: " + error.message); }
 }
 </script>
 </body>
