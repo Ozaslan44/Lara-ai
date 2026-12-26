@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "LARA AI",
+  "short_name": "LARA",
+  "description": "Kişisel yapay zekâ asistanın",
+  "lang": "tr-TR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#100d1d",
+  "theme_color": "#100d1d",
+  "icons": [
+    {
+      "src": "/icons/lara.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
