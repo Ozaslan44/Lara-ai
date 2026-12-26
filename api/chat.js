@@ -109,14 +109,16 @@ export default async function handler(req, res) {
       ? "\nKULLANICININ KAYITLI NOTLARI:\n" + memories.map((m) => "- [" + (m.category || "genel") + "] " + m.content).join("\n")
       : "";
 
-    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+    const primaryModel = process.env.OPENAI_MODEL || "gpt-6-luna";
+    const fallbackModel = process.env.OPENAI_FALLBACK_MODEL || "";
+    const requestModel = (model) => fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: "Bearer " + OPENAI_API_KEY
       },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-6-luna",
+        model,
         instructions: SYSTEM_PROMPT + memoryText,
         input: history.map((item) => ({
           role: item.role === "assistant" ? "assistant" : "user",
@@ -127,9 +129,27 @@ export default async function handler(req, res) {
       })
     });
 
+    let aiResponse = await requestModel(primaryModel);
+
+    // Ana model günlük kota/rate limit hatası verirse, isteğe bağlı yedek modeli dene.
+    // Yedek model Vercel'de OPENAI_FALLBACK_MODEL olarak ayrıca tanımlanmalıdır.
+    if (aiResponse.status === 429 && fallbackModel && fallbackModel !== primaryModel) {
+      console.warn("Primary model rate limited; trying configured fallback model.");
+      aiResponse = await requestModel(fallbackModel);
+    }
+
     if (!aiResponse.ok) {
       const aiData = await aiResponse.json().catch(() => ({}));
       console.error("OpenAI API error:", aiResponse.status, aiData);
+      if (aiResponse.status === 429) {
+        const retryAfter = aiResponse.headers.get("retry-after");
+        const waitText = retryAfter ? " Yaklaşık " + retryAfter + " saniye sonra tekrar deneyebilirsin." : "";
+        return sendError(
+          res,
+          429,
+          "LARA'nın yapay zekâ servisinin kullanım kotası doldu. Bu sınır uygulama kodundan kaldırılamıyor; API kullanım limitinin artırılması veya yedek model tanımlanması gerekiyor." + waitText
+        );
+      }
       return sendError(res, 502, aiData.error?.message || "Yapay zekâ servisine bağlanılamadı.");
     }
     if (!aiResponse.body) return sendError(res, 502, "Yapay zekâ canlı yanıt vermedi.");
