@@ -673,8 +673,15 @@ async function sendMessage() {
       signal: activeAbortController.signal
     });
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || "LARA yanıt veremedi.");
+      const rawError = await response.text().catch(() => "");
+      let errorData = {};
+      try { errorData = rawError ? JSON.parse(rawError) : {}; } catch {}
+      const detail = errorData.error || ("Sunucu HTTP " + response.status + " yanıtı verdi.");
+      const requestRef = errorData.requestId ? " (İstek: " + errorData.requestId + ")" : "";
+      const error = new Error(detail + requestRef);
+      error.code = errorData.code || "HTTP_" + response.status;
+      error.requestId = errorData.requestId || response.headers.get("X-Lara-Request-Id");
+      throw error;
     }
     if (!response.body) throw new Error("Canlı yanıt bu tarayıcıda desteklenmiyor.");
 
@@ -699,8 +706,16 @@ async function sendMessage() {
       if (!line.startsWith("data:")) return;
       const payload = line.slice(5).trim();
       if (!payload) return;
-      const event = JSON.parse(payload);
-      if (event.error) throw new Error(event.error);
+      let event;
+      try { event = JSON.parse(payload); }
+      catch { throw new Error("LARA sunucusundan okunamayan bir yanıt parçası geldi. Tekrar dene."); }
+      if (event.error) {
+        const reference = event.requestId ? " (İstek: " + event.requestId + ")" : "";
+        const streamError = new Error(event.error + reference);
+        streamError.code = event.code || "STREAM_FAILED";
+        streamError.requestId = event.requestId;
+        throw streamError;
+      }
       if (event.delta) {
         streamedReply += event.delta;
         streamBubble.textContent = streamedReply;
@@ -748,7 +763,19 @@ async function sendMessage() {
     if (error.name === "AbortError") {
       if (streamRow && streamedReply) streamBubble.innerHTML = renderMarkdown(streamedReply + "\n\n_Yanıt durduruldu._");
       else toast("Yanıt durduruldu.");
-    } else addMessage("Bir sorun oluştu: " + (error.message || "Bağlantı hatası"), "assistant");
+    } else {
+      const detail = error.message || "Bağlantı hatası";
+      if (streamRow && streamedReply) {
+        streamBubble.innerHTML = renderMarkdown(streamedReply + "\n\n**Yanıt kesildi:** " + detail);
+      } else {
+        addMessage("LARA yanıt veremedi.\n\n**Neden:** " + detail + (error.code ? "\n\n**Hata kodu:** " + error.code : ""), "assistant");
+      }
+      console.error("LARA chat request failed:", {
+        code: error.code || "CLIENT_ERROR",
+        requestId: error.requestId || null,
+        message: error.message || "Unknown error"
+      });
+    }
   } finally {
     busy = false;
     activeAbortController = null;
