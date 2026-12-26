@@ -362,6 +362,8 @@ async function addSelectedFiles(fileList) {
   for (const file of files) {
     if (pendingAttachments.length >= 5) { toast("Bir mesajda en fazla 5 dosya ekleyebilirsin."); break; }
     if (file.size > 2 * 1024 * 1024) { toast(file.name + " çok büyük. Dosya başına sınır 2 MB."); continue; }
+    const usedBytes = pendingAttachments.reduce((sum, item) => sum + (item.dataUrl?.length || item.text?.length || 0), 0);
+    if (usedBytes + file.size > 3200000) { toast("Tek mesajdaki eklerin toplam boyutu 3 MB sınırını aşıyor."); continue; }
     try {
       if (file.type.startsWith("image/")) {
         const dataUrl = await readFileAsDataURL(file);
@@ -589,7 +591,15 @@ async function sendMessage() {
   input.style.height = "44px";
   pendingAttachments = [];
   renderAttachmentTray();
-  addMessage(savedMessage, "user");
+  const userMessageUI = addMessage(savedMessage, "user");
+  attachments.forEach((file) => {
+    if (file.dataUrl && file.type.startsWith("image/")) {
+      const preview = document.createElement("img");
+      preview.src = file.dataUrl; preview.alt = file.name;
+      preview.style.cssText = "display:block;max-width:min(100%,260px);max-height:220px;object-fit:contain;border-radius:12px;margin-top:9px";
+      userMessageUI.bubble.appendChild(preview);
+    }
+  });
 
   // Basit selamlaşmaları yapay zekâ API'sine göndermeden anında yanıtla.
   const quickReply = attachments.length ? null : instantGreeting(message);
