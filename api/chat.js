@@ -5,14 +5,18 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (!process.env.OPENAI_API_KEY) {
+      return res.status(500).json({
+        error: "OPENAI_API_KEY tanımlanmamış."
+      });
+    }
+
     const { message } = req.body || {};
 
     if (typeof message !== "string" || !message.trim()) {
-      return res.status(400).json({ error: "Mesaj boş olamaz." });
-    }
-
-    if (message.length > 4000) {
-      return res.status(400).json({ error: "Mesaj çok uzun." });
+      return res.status(400).json({
+        error: "Mesaj boş olamaz."
+      });
     }
 
     const response = await fetch(
@@ -24,8 +28,8 @@ export default async function handler(req, res) {
           "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`
         },
         body: JSON.stringify({
-          model: "gpt-6",
-          instructions: "Sen LARA'sın. Türkçe konuşan, samimi, zeki ve yardımsever bir kadın yapay zekâ asistanısın. Her zaman Türkçe cevap ver.Kendini LARA olarak tanıt.",
+          model: "gpt-6-luna",
+          instructions: "Sen LARA'sın. Türkçe konuşan, samimi, zeki ve yardımsever bir yapay zekâ asistanısın.",
           input: message
         })
       }
@@ -34,8 +38,9 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
-      return res.status(500).json({
-        error: "Yapay zekâ bağlantısında sorun oluştu."
+      console.error("OpenAI API error:", response.status, data);
+      return res.status(502).json({
+        error: data.error?.message || "OpenAI bağlantı hatası."
       });
     }
 
@@ -48,6 +53,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ reply });
 
   } catch (error) {
+    console.error("LARA server error:", error);
     return res.status(500).json({
       error: "Sunucu hatası."
     });
