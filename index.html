@@ -172,6 +172,32 @@ body{background:radial-gradient(ellipse at 52% -20%,#302044 0%,#100c1a 42%,#0907
 }
 @media(max-width:380px){.prompt-grid{grid-template-columns:1fr}.prompt-card{min-height:0}}
 
+
+/* Attachments, categories and capability drawer */
+.composer{flex-wrap:wrap}
+.composer-main{display:flex;align-items:flex-end;gap:8px;width:100%}
+.composer-main textarea{flex:1;min-width:0}
+.composer-tools{flex-wrap:wrap}
+.composer-tools .tool-group:first-child{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+.category-select{max-width:190px;background:#211a2d;border:1px solid #3b2c4c;color:#e6d8f5;border-radius:10px;padding:7px 10px;font-size:11px}
+.attach-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 0 8px}
+.attach-btn{background:#211a2d;border:1px solid #3b2c4c;color:#d7c4ea;border-radius:10px;padding:8px 10px;font-size:12px}
+.attach-btn:active,.attach-btn:hover{border-color:#a77bd4;background:#2d203e}
+#attachmentTray{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px 8px}
+.attachment-chip{display:flex;align-items:center;gap:7px;max-width:100%;background:#211a2d;border:1px solid #49375d;border-radius:12px;padding:6px 8px;color:#d9c8e9;font-size:11px}
+.attachment-chip img{width:32px;height:32px;object-fit:cover;border-radius:7px}
+.attachment-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}
+.attachment-chip button{border:0;background:transparent;color:#c5a7df;padding:2px 5px}
+#capabilityModal .modal-card{width:min(100%,620px);max-height:85dvh;overflow:auto}
+.capability-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}
+.capability-card{background:#1b1527;border:1px solid #3b2b4d;color:#eee4fa;border-radius:14px;padding:13px;text-align:left;min-height:86px}
+.capability-card b{display:block;margin:5px 0;font-size:13px}
+.capability-card small{color:#a99bbd;font-size:11px;line-height:1.4}
+.category-row{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.category-pill{border:1px solid #443451;background:#1c1726;color:#d5c5e4;padding:7px 10px;border-radius:999px;font-size:11px}
+.category-pill.active{background:#4b3265;border-color:#b48be0;color:white}
+@media(max-width:520px){.category-select{max-width:145px}.composer-tools{align-items:flex-start}.composer-tools .tool-group:last-child{width:100%}.capability-grid{grid-template-columns:1fr}.attach-btn{font-size:11px;padding:8px}}
+
 </style>
 </head>
 <body>
@@ -217,13 +243,29 @@ body{background:radial-gradient(ellipse at 52% -20%,#302044 0%,#100c1a 42%,#0907
     </div>
     <div class="composer-wrap">
       <div class="composer-shell">
-        <div class="composer"><textarea id="message" rows="1" placeholder="LARA'ya ne yapmak istediğini anlat..." aria-label="Mesaj"></textarea><button id="micBtn" class="mic" title="Sesle yaz">🎙</button><button id="sendBtn" class="send" title="Gönder">↑</button><button id="stopBtn" class="mic hidden" title="Yanıtı durdur">■</button></div>
+        <div class="attach-actions">
+          <button id="cameraBtn" class="attach-btn" type="button">📷 Kamera</button>
+          <button id="photoBtn" class="attach-btn" type="button">🖼 Fotoğraf</button>
+          <button id="fileBtn" class="attach-btn" type="button">📎 Dosya ekle</button>
+          <button id="capabilitiesBtn" class="attach-btn" type="button">✧ Eklentiler & yetenekler</button>
+          <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+          <input id="photoInput" type="file" accept="image/*" multiple hidden>
+          <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" multiple hidden>
+        </div>
+        <div id="attachmentTray" class="hidden" aria-live="polite"></div>
+        <div class="composer-main">
+          <textarea id="message" rows="1" placeholder="LARA'ya ne yapmak istediğini anlat..." aria-label="Mesaj"></textarea>
+          <button id="micBtn" class="mic" title="Sesle yaz">🎙</button><button id="sendBtn" class="send" title="Gönder">↑</button><button id="stopBtn" class="mic hidden" title="Yanıtı durdur">■</button>
+        </div>
         <div class="composer-tools">
           <div class="tool-group">
+            <select id="categorySelect" class="category-select" aria-label="Çalışma kategorisi">
+              <option value="general">✦ Genel asistan</option><option value="research">⌕ Araştırma</option><option value="writing">✎ Yazma & içerik</option><option value="coding">⌘ Yazılım & kod</option><option value="education">🎓 Eğitim</option><option value="business">▣ İş & finans</option><option value="planning">◈ Planlama</option><option value="analysis">▤ Veri & analiz</option><option value="translation">文 Çeviri & dil</option><option value="legal">⚖ Hukuk bilgisi</option><option value="health">♡ Sağlık bilgisi</option><option value="creative">✧ Yaratıcılık</option>
+            </select>
             <button id="depthBtn" class="tool-chip" type="button" data-depth="quick">⚡ Hızlı yanıt</button>
-            <button id="styleBtn" class="tool-chip" type="button">✧ Yanıt tarzı: Dengeli</button>
+            <button id="styleBtn" class="tool-chip" type="button">✧ Dengeli</button>
           </div>
-          <div class="tool-group"><span class="hint" style="margin:0">Enter ile gönder · Shift+Enter yeni satır</span></div>
+          <div class="tool-group"><span class="hint" style="margin:0">Enter gönderir · Shift+Enter alt satır</span></div>
         </div>
       </div>
       <div class="hint">LARA hata yapabilir. Önemli bilgileri doğrula.</div>
@@ -231,6 +273,25 @@ body{background:radial-gradient(ellipse at 52% -20%,#302044 0%,#100c1a 42%,#0907
   </main>
 </section>
 <div id="toast" class="hidden" role="status"></div>
+<div id="capabilityModal" class="modal hidden">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h3 style="margin-bottom:3px">LARA'nın yetenekleri</h3><small class="muted">İşine uygun çalışma alanını seç.</small></div><button id="closeCapabilities" class="icon-btn" type="button">✕</button></div>
+    <div class="category-row" id="categoryPills">
+      <button class="category-pill active" data-category="general">Genel</button><button class="category-pill" data-category="research">Araştırma</button><button class="category-pill" data-category="writing">Yazma</button><button class="category-pill" data-category="coding">Kodlama</button><button class="category-pill" data-category="education">Eğitim</button><button class="category-pill" data-category="business">İş & finans</button><button class="category-pill" data-category="planning">Planlama</button><button class="category-pill" data-category="analysis">Veri analizi</button><button class="category-pill" data-category="translation">Çeviri</button><button class="category-pill" data-category="legal">Hukuk</button><button class="category-pill" data-category="health">Sağlık</button><button class="category-pill" data-category="creative">Yaratıcılık</button>
+    </div>
+    <div class="capability-grid">
+      <button class="capability-card" data-capability="image"><span>🖼</span><b>Görseli incele</b><small>Fotoğraf yükle, içeriğini sor, ayrıntıları yorumlat.</small></button>
+      <button class="capability-card" data-capability="files"><span>📁</span><b>Dosyalarla çalış</b><small>Metin ve tablo dosyalarını ekle, özet ve analiz iste.</small></button>
+      <button class="capability-card" data-capability="think"><span>🧠</span><b>Daha çok düşün</b><small>Derin analiz, alternatifler, riskler ve adım adım çözüm.</small></button>
+      <button class="capability-card" data-capability="write"><span>✍</span><b>İçerik üret</b><small>Dilekçe, e-posta, sunum taslağı ve profesyonel metin.</small></button>
+      <button class="capability-card" data-capability="code"><span>⌘</span><b>Kod asistanı</b><small>Kod yaz, hataları incele, teknik çözüm üret.</small></button>
+      <button class="capability-card" data-capability="data"><span>▤</span><b>Veri analizi</b><small>Tablo, CSV ve sayısal verilerden sonuç çıkar.</small></button>
+      <button class="capability-card" data-capability="translate"><span>文</span><b>Çeviri</b><small>Metinleri bağlama ve tona uygun çevir.</small></button>
+      <button class="capability-card" data-capability="ideas"><span>✧</span><b>Fikir üret</b><small>Yeni fikirler, isimler ve yaratıcı seçenekler geliştir.</small></button>
+    </div>
+    <p class="muted" style="font-size:11px;margin-bottom:0">Not: Bu sürümde görsel ve metin dosyası ekleme çalışır. Harici servis eklentileri ayrıca bağlanmalıdır.</p>
+  </div>
+</div>
 <div id="memoryModal" class="modal hidden">
   <div class="modal-card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Kayıtlı notlarım</h3><button id="closeMemories" class="icon-btn">✕</button></div>
     <p class="muted">LARA'nın sonraki sohbetlerde hatırlamasını istediğin bilgileri buraya ekleyebilirsin.</p>
@@ -253,7 +314,97 @@ let activeAbortController = null;
 let currentDepth = "quick";
 let currentStyle = "balanced";
 let lastUserPrompt = "";
+let pendingAttachments = [];
+const categoryInstructions = {
+  general: "Genel asistan olarak ihtiyaca göre uygun yaklaşımı seç.",
+  research: "Araştırma uzmanı gibi davran. Konuyu alt başlıklara ayır, iddiaları ve belirsizlikleri ayırt et. Canlı web erişimin yoksa web'de arama yaptığını iddia etme.",
+  writing: "Yazı ve içerik uzmanı gibi davran. İstenen hedef kitleye uygun, doğrudan kullanılabilir metinler üret.",
+  coding: "Yazılım uzmanı gibi davran. Çalışabilir kod, hata analizi, güvenlik ve test adımlarına odaklan.",
+  education: "Öğretmen gibi anlat. Konuyu basitten karmaşığa açıkla, örnekler ve kısa alıştırmalar kullan.",
+  business: "İş ve finans analisti gibi davran. Varsayımları belirt, maliyetleri ve riskleri ayır. Kesin olmayan rakam uydurma.",
+  planning: "Proje yöneticisi gibi davran. Öncelik, zaman, kaynak, risk ve ölçülebilir adımları planla.",
+  analysis: "Veri analisti gibi davran. Veriyi, yöntemini, hesaplamaları ve çıkarımların sınırlarını açıkla.",
+  translation: "Profesyonel çevirmen gibi davran. Anlamı, tonu ve bağlamı koru.",
+  legal: "Genel hukuk bilgisi ver. Ülke ve mevzuat farklarını belirt, kesin hukuki hüküm veya avukatlık iddiasında bulunma.",
+  health: "Genel sağlık bilgisi sun. Tanı koyma, acil belirtilerde profesyonel yardım öner ve dikkatli ol.",
+  creative: "Yaratıcı ortak gibi davran. Birbirinden farklı, özgün ve uygulanabilir fikirler geliştir."
+};
 
+
+function renderAttachmentTray() {
+  const tray = $("attachmentTray");
+  tray.replaceChildren();
+  tray.classList.toggle("hidden", pendingAttachments.length === 0);
+  pendingAttachments.forEach((file, index) => {
+    const chip = document.createElement("div");
+    chip.className = "attachment-chip";
+    if (file.dataUrl && file.type.startsWith("image/")) {
+      const image = document.createElement("img"); image.src = file.dataUrl; image.alt = file.name; chip.appendChild(image);
+    } else {
+      const icon = document.createElement("b"); icon.textContent = file.type === "application/pdf" ? "PDF" : "FILE"; chip.appendChild(icon);
+    }
+    const name = document.createElement("span"); name.textContent = file.name; chip.appendChild(name);
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "✕";
+    remove.addEventListener("click", () => { pendingAttachments.splice(index,1); renderAttachmentTray(); });
+    chip.appendChild(remove); tray.appendChild(chip);
+  });
+}
+function readFileAsDataURL(file) {
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error(file.name + " okunamadı."));
+    reader.readAsDataURL(file);
+  });
+}
+async function addSelectedFiles(fileList) {
+  const files = Array.from(fileList || []);
+  for (const file of files) {
+    if (pendingAttachments.length >= 5) { toast("Bir mesajda en fazla 5 dosya ekleyebilirsin."); break; }
+    if (file.size > 2 * 1024 * 1024) { toast(file.name + " çok büyük. Dosya başına sınır 2 MB."); continue; }
+    try {
+      if (file.type.startsWith("image/")) {
+        const dataUrl = await readFileAsDataURL(file);
+        pendingAttachments.push({name:file.name,type:file.type,dataUrl});
+      } else if (/^(text\/|application\/(json|pdf)|)$/i.test(file.type) || /\.(txt|md|csv|json)$/i.test(file.name)) {
+        if (/\.(txt|md|csv|json)$/i.test(file.name) || file.type.startsWith("text/") || file.type === "application/json") {
+          const text = await file.text();
+          pendingAttachments.push({name:file.name,type:file.type,text:text.slice(0,50000)});
+        } else if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+          const dataUrl = await readFileAsDataURL(file);
+          pendingAttachments.push({name:file.name,type:"application/pdf",dataUrl});
+        } else {
+          toast(file.name + " bu sürümde okunamıyor.");
+        }
+      } else {
+        toast(file.name + " için desteklenen tür: görsel, PDF, TXT, MD, CSV veya JSON.");
+      }
+    } catch (error) { toast(error.message); }
+  }
+  renderAttachmentTray();
+}
+function chooseCategory(category) {
+  $("categorySelect").value = category;
+  document.querySelectorAll(".category-pill").forEach((pill) => pill.classList.toggle("active",pill.dataset.category===category));
+}
+function useCapability(kind) {
+  $("capabilityModal").classList.add("hidden");
+  if (kind === "image") { $("photoInput").click(); return; }
+  if (kind === "files") { $("fileInput").click(); return; }
+  const presets = {
+    think: ["deep","general","Bu isteği derinlemesine incele. Varsayımları, alternatifleri, riskleri ve uygulanabilir sonuçları ayrıntılı değerlendir: "],
+    write: ["quick","writing","İstediğim konuda doğrudan kullanabileceğim profesyonel bir metin hazırla: "],
+    code: ["deep","coding","Bu yazılım görevini çöz. Çalışabilir kodu, açıklamaları ve test adımlarını ver: "],
+    data: ["deep","analysis","Bu veriyi analiz et. Yöntemi, hesaplamaları, eğilimleri ve sonuçları açıkla: "],
+    translate: ["quick","translation","Aşağıdaki metni anlamını ve tonunu koruyarak çevir: "],
+    ideas: ["deep","creative","Bu konuda özgün ve uygulanabilir fikirler üret: "]
+  };
+  const preset = presets[kind]; if (!preset) return;
+  currentDepth = preset[0]; $("depthBtn").textContent = currentDepth === "deep" ? "✦ Derin yanıt" : "⚡ Hızlı yanıt";
+  $("depthBtn").classList.toggle("active",currentDepth === "deep");
+  chooseCategory(preset[1]);
+  $("message").value = preset[2]; $("message").focus(); $("message").dispatchEvent(new Event("input"));
+}
 function toast(message) {
   $("toast").textContent = message;
   $("toast").classList.remove("hidden");
@@ -423,8 +574,12 @@ async function sendMessage() {
   if (busy) return;
   const input = $("message");
   const message = input.value.trim();
-  if (!message) return;
-  lastUserPrompt = message;
+  if (!message && pendingAttachments.length === 0) return;
+  const attachments = pendingAttachments.slice();
+  const category = $("categorySelect").value;
+  const savedMessage = (message || "Lütfen eklediğim dosyaları incele.") + (attachments.length ? "\n\nEkler: " + attachments.map((file) => file.name).join(", ") : "");
+
+  lastUserPrompt = savedMessage;
   if (!currentConversation) await createConversation();
   busy = true;
   activeAbortController = new AbortController();
@@ -432,10 +587,12 @@ async function sendMessage() {
   $("stopBtn").classList.remove("hidden");
   input.value = "";
   input.style.height = "44px";
-  addMessage(message, "user");
+  pendingAttachments = [];
+  renderAttachmentTray();
+  addMessage(savedMessage, "user");
 
   // Basit selamlaşmaları yapay zekâ API'sine göndermeden anında yanıtla.
-  const quickReply = instantGreeting(message);
+  const quickReply = attachments.length ? null : instantGreeting(message);
   if (quickReply) {
     addMessage(quickReply, "assistant");
     speak(quickReply);
@@ -451,7 +608,7 @@ async function sendMessage() {
       });
       if (saveAssistant.error) throw saveAssistant.error;
       if ($("currentTitle").textContent === "Yeni sohbet") {
-        const title = message.slice(0, 42);
+        const title = savedMessage.slice(0, 42);
         await supabase.from("conversations").update({ title, updated_at: new Date().toISOString() }).eq("id", currentConversation);
         $("currentTitle").textContent = title;
       } else {
@@ -480,7 +637,7 @@ async function sendMessage() {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ message, conversation_id: currentConversation, depth: currentDepth, style: currentStyle }),
+      body: JSON.stringify({ message: savedMessage, conversation_id: currentConversation, depth: currentDepth, style: currentStyle, category, attachments }),
       signal: activeAbortController.signal
     });
     if (!response.ok) {
@@ -569,6 +726,24 @@ async function sendMessage() {
   }
 }
 $("sendBtn").addEventListener("click", sendMessage);
+
+$("cameraBtn").addEventListener("click", () => $("cameraInput").click());
+$("photoBtn").addEventListener("click", () => $("photoInput").click());
+$("fileBtn").addEventListener("click", () => $("fileInput").click());
+["cameraInput","photoInput","fileInput"].forEach((id) => $(id).addEventListener("change", async (event) => {
+  await addSelectedFiles(event.target.files);
+  event.target.value = "";
+}));
+$("capabilitiesBtn").addEventListener("click", () => $("capabilityModal").classList.remove("hidden"));
+$("closeCapabilities").addEventListener("click", () => $("capabilityModal").classList.add("hidden"));
+$("capabilityModal").addEventListener("click", (event) => { if (event.target === $("capabilityModal")) $("capabilityModal").classList.add("hidden"); });
+$("categorySelect").addEventListener("change", (event) => chooseCategory(event.target.value));
+$("categoryPills").addEventListener("click", (event) => {
+  const pill = event.target.closest("[data-category]"); if (!pill) return;
+  chooseCategory(pill.dataset.category);
+});
+document.querySelectorAll("[data-capability]").forEach((card) => card.addEventListener("click", () => useCapability(card.dataset.capability)));
+
 $("stopBtn").addEventListener("click", () => { if (activeAbortController) activeAbortController.abort(); });
 $("depthBtn").addEventListener("click", () => {
   currentDepth = currentDepth === "quick" ? "deep" : "quick";
