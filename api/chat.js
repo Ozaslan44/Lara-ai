@@ -160,7 +160,7 @@ export default async function handler(req, res) {
     // katmanındaki model/endpoint uyuşmazlıkları 400/404 hatalarına yol açabiliyordu.
     if (!aiResponse && GEMINI_API_KEY) {
       provider = "gemini";
-      const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+      const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
       const geminiUrl = "https://generativelanguage.googleapis.com/v1beta/models/" +
         encodeURIComponent(model) + ":streamGenerateContent?alt=sse";
       aiResponse = await fetch(geminiUrl, {
@@ -209,7 +209,7 @@ export default async function handler(req, res) {
         if (!reply.trim() && provider === "openai" && GEMINI_API_KEY) {
           console.warn("OpenAI stream ended without text; switching to Gemini.");
           provider = "gemini";
-          const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+          const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
           const fallback = await fetch(
             "https://generativelanguage.googleapis.com/v1beta/models/" +
               encodeURIComponent(model) + ":streamGenerateContent?alt=sse",
@@ -264,7 +264,7 @@ export default async function handler(req, res) {
           if (provider === "openai" && !reply && GEMINI_API_KEY) {
             console.warn("OpenAI stream error before first token; switching to Gemini:", streamError);
             provider = "gemini";
-            const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+            const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
             const fallback = await fetch(
               "https://generativelanguage.googleapis.com/v1beta/models/" +
                 encodeURIComponent(model) + ":streamGenerateContent?alt=sse",
