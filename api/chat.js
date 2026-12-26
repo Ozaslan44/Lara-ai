@@ -1,7 +1,9 @@
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
 
   try {
@@ -84,7 +86,7 @@ export default async function handler(req, res) {
       });
     }
 
-    const saveMessage = async (role, content) => {
+    async function saveMessage(role, content) {
       const result = await fetch(
         `${supabaseUrl}/rest/v1/messages`,
         {
@@ -107,7 +109,7 @@ export default async function handler(req, res) {
       if (!result.ok) {
         throw new Error("Mesaj veritabanına kaydedilemedi.");
       }
-    };
+    }
 
     await saveMessage("user", message.trim());
 
@@ -150,10 +152,13 @@ export default async function handler(req, res) {
 
     await saveMessage("assistant", reply);
 
-    return res.status(200).json({ reply });
+    return res.status(200).json({
+      reply
+    });
 
   } catch (error) {
     console.error("LARA server error:", error);
+
     return res.status(500).json({
       error: "Sunucu veya veritabanı hatası."
     });
