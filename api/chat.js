@@ -120,23 +120,50 @@ export default async function handler(req, res) {
           role: item.role === "assistant" ? "assistant" : "user",
           content: item.content
         })),
-        max_output_tokens: 1200
+        max_output_tokens: 1200,
+        stream: true
       })
     });
 
-    const aiData = await aiResponse.json();
     if (!aiResponse.ok) {
+      const aiData = await aiResponse.json().catch(() => ({}));
       console.error("OpenAI API error:", aiResponse.status, aiData);
       return sendError(res, 502, aiData.error?.message || "Yapay zekâ servisine bağlanılamadı.");
     }
+    if (!aiResponse.body) return sendError(res, 502, "Yapay zekâ canlı yanıt vermedi.");
 
-    const reply = aiData.output_text || (aiData.output || [])
-      .flatMap((item) => item.content || [])
-      .filter((item) => item.type === "output_text")
-      .map((item) => item.text)
-      .join("\n");
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    if (typeof res.flushHeaders === "function") res.flushHeaders();
 
-    if (!reply) return sendError(res, 502, "LARA yanıt oluşturamadı.");
+    let reply = "";
+    const reader = aiResponse.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\\n");
+      buffer = lines.pop() || "";
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        let event;
+        try { event = JSON.parse(payload); } catch { continue; }
+        if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
+          reply += event.delta;
+          res.write("data: " + JSON.stringify({ delta: event.delta }) + "\\n\\n");
+        } else if (event.type === "error" || event.type === "response.failed") {
+          throw new Error(event.error?.message || event.response?.error?.message || "Yanıt oluşturulurken hata oluştu.");
+        }
+      }
+    }
+
+    if (!reply.trim()) throw new Error("LARA yanıt oluşturamadı.");
 
     const assistantSave = await supabaseFetch("/rest/v1/messages", token, {
       method: "POST",
@@ -150,7 +177,7 @@ export default async function handler(req, res) {
     });
     if (!assistantSave.ok) {
       console.error("Assistant message save failed:", await assistantSave.text());
-      return sendError(res, 500, "Yanıt üretildi ancak geçmişe kaydedilemedi.");
+      throw new Error("Yanıt üretildi ancak geçmişe kaydedilemedi.");
     }
 
     await supabaseFetch(
@@ -163,9 +190,14 @@ export default async function handler(req, res) {
       }
     );
 
-    return res.status(200).json({ reply });
+    res.write("data: " + JSON.stringify({ done: true }) + "\\n\\n");
+    return res.end();
   } catch (error) {
     console.error("LARA API error:", error);
-    return sendError(res, 500, "Beklenmeyen bir sunucu hatası oluştu.");
+    if (res.headersSent) {
+      res.write("data: " + JSON.stringify({ error: error.message || "Yanıt sırasında hata oluştu." }) + "\\n\\n");
+      return res.end();
+    }
+    return sendError(res, 500, error.message || "Beklenmeyen bir sunucu hatası oluştu.");
   }
 }
