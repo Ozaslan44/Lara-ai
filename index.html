@@ -198,6 +198,19 @@ body{background:radial-gradient(ellipse at 52% -20%,#302044 0%,#100c1a 42%,#0907
 .category-pill.active{background:#4b3265;border-color:#b48be0;color:white}
 @media(max-width:520px){.category-select{max-width:145px}.composer-tools{align-items:flex-start}.composer-tools .tool-group:last-child{width:100%}.capability-grid{grid-template-columns:1fr}.attach-btn{font-size:11px;padding:8px}}
 
+
+/* LARA maintenance center */
+.maintenance-open{background:#211a2d;border:1px solid #49375d;color:#e5d4f7;border-radius:10px;padding:7px 10px;font-size:11px}
+#maintenanceModal .modal-card{width:min(100%,620px);max-height:86dvh;overflow:auto}
+.maintenance-status{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid #3b2b4d;background:#1b1527;border-radius:12px;margin:10px 0}
+.maintenance-dot{width:9px;height:9px;border-radius:50%;background:#9b8ba9;flex:0 0 9px}
+.maintenance-dot.ok{background:#69d39a;box-shadow:0 0 12px #69d39a66}
+.maintenance-dot.warn{background:#e6b45e}
+.maintenance-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.maintenance-actions button{background:#39274e;border:1px solid #72518f;color:#f2e5ff;border-radius:10px;padding:10px 12px}
+.maintenance-results{font-size:12px;color:#c6b8d5;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.maintenance-meta{font-size:11px;color:#9e90ad}
+
 </style>
 </head>
 <body>
@@ -227,7 +240,7 @@ body{background:radial-gradient(ellipse at 52% -20%,#302044 0%,#100c1a 42%,#0907
     </div>
   </aside>
   <main class="main">
-    <header class="topbar"><div class="top-left"><button id="mobileHistory" class="icon-btn" title="Sohbet geçmişi">☰</button><div class="top-brand"><span class="brand-mark">✦</span><span>LARA</span></div><span class="model-pill">Akıllı Asistan</span><strong id="currentTitle" style="margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Yeni sohbet</strong></div><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlarım">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
+    <header class="topbar"><div class="top-left"><button id="mobileHistory" class="icon-btn" title="Sohbet geçmişi">☰</button><div class="top-brand"><span class="brand-mark">✦</span><span>LARA</span></div><span class="model-pill">Akıllı Asistan</span><strong id="currentTitle" style="margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Yeni sohbet</strong></div><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlarım">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button><button id="maintenanceBtn" class="maintenance-open" type="button" title="LARA bakım merkezi">⚙ Bakım</button></div></header>
     <div id="chat" aria-live="polite">
       <div class="welcome">
         <div class="welcome-kicker">KİŞİSEL YAPAY ZEKÂ ASİSTANIN</div>
@@ -290,6 +303,15 @@ body{background:radial-gradient(ellipse at 52% -20%,#302044 0%,#100c1a 42%,#0907
       <button class="capability-card" data-capability="ideas"><span>✧</span><b>Fikir üret</b><small>Yeni fikirler, isimler ve yaratıcı seçenekler geliştir.</small></button>
     </div>
     <p class="muted" style="font-size:11px;margin-bottom:0">Not: Bu sürümde görsel ve metin dosyası ekleme çalışır. Harici servis eklentileri ayrıca bağlanmalıdır.</p>
+  </div>
+</div>
+<div id="maintenanceModal" class="modal hidden">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h3 style="margin-bottom:3px">LARA bakım merkezi</h3><small class="muted">Sistem sağlığı, kendi kendini test etme ve sürüm kontrolü.</small></div><button id="closeMaintenance" class="icon-btn" type="button">✕</button></div>
+    <div class="maintenance-status"><span id="maintenanceDot" class="maintenance-dot"></span><div><b id="maintenanceState">Kontrol bekliyor</b><div id="maintenanceVersion" class="maintenance-meta">Sürüm bilgisi yükleniyor…</div></div></div>
+    <div class="maintenance-actions"><button id="runSelfTest" type="button">✓ Kendini test et</button><button id="checkForUpdates" type="button">↻ Güncellemeleri kontrol et</button></div>
+    <div id="maintenanceResults" class="maintenance-results" aria-live="polite">Testler yalnızca tarayıcı ve sunucu sağlığını kontrol eder. Kod değişiklikleri otomatik olarak canlıya alınmaz.</div>
+    <p class="maintenance-meta">Güvenlik: LARA kendi koduna sınırsız erişmez. Güncellemeler ayrı dalda hazırlanır, test edilir ve onaylı sürüm olarak yayınlanır.</p>
   </div>
 </div>
 <div id="memoryModal" class="modal hidden">
@@ -889,6 +911,89 @@ $("micBtn").addEventListener("click", async () => {
     $("micBtn").disabled = false;
   }
 });
+
+const LARA_VERSION = "0.1.0-preview.1";
+const LARA_UPDATE_MANIFEST = "https://raw.githubusercontent.com/Ozaslan44/Lara-ai/main/lara-update.json";
+function maintenanceLog(lines) {
+  $("maintenanceResults").textContent = lines.join("\n");
+}
+async function runMaintenanceTests() {
+  const lines = [];
+  let passed = 0;
+  let failed = 0;
+  const check = (label, condition, detail = "") => {
+    if (condition) { passed++; lines.push("✓ " + label + (detail ? " · " + detail : "")); }
+    else { failed++; lines.push("✕ " + label + (detail ? " · " + detail : "")); }
+  };
+  check("HTTPS güvenli bağlantı", window.isSecureContext, location.protocol);
+  check("Temel sohbet arayüzü", ["chat","message","sendBtn","categorySelect"].every((id) => Boolean($(id))));
+  check("Supabase istemcisi", Boolean(supabase && supabase.auth));
+  check("Sesli okuma desteği", "speechSynthesis" in window, "İsteğe bağlı özellik");
+  check("Ses tanıma desteği", Boolean(window.SpeechRecognition || window.webkitSpeechRecognition), "Tarayıcıya bağlı");
+  try {
+    const response = await fetch("/api/health", { cache: "no-store", headers: { Accept: "application/json" } });
+    const data = await response.json();
+    check("LARA sunucusu", response.ok && data.ok === true, data.version ? "v" + data.version : "Yanıt alındı");
+    if (response.ok && data.checks) {
+      check("Sunucu ortam ayarları", data.checks.requiredEnvironment === true, data.checks.requiredEnvironment ? "Tamam" : "Eksik ayar var");
+      if (data.commit) lines.push("Sürüm commit'i: " + data.commit.slice(0, 8));
+      if (data.environment) lines.push("Ortam: " + data.environment);
+    }
+  } catch (error) {
+    check("LARA sunucusu", false, error.message || "Bağlantı kurulamadı");
+  }
+  lines.unshift("LARA öz testi · " + new Date().toLocaleString("tr-TR"), "Sonuç: " + passed + " başarılı, " + failed + " sorun", "");
+  maintenanceLog(lines);
+  $("maintenanceDot").classList.toggle("ok", failed === 0);
+  $("maintenanceDot").classList.toggle("warn", failed > 0);
+  $("maintenanceState").textContent = failed === 0 ? "Kontroller tamamlandı" : "Bazı kontroller başarısız";
+  $("maintenanceVersion").textContent = "Yüklü sürüm: " + LARA_VERSION;
+  return { passed, failed };
+}
+function compareVersionNumbers(left, right) {
+  const a = String(left || "0").split(/[.+-]/).slice(0,3).map((v) => Number.parseInt(v,10) || 0);
+  const b = String(right || "0").split(/[.+-]/).slice(0,3).map((v) => Number.parseInt(v,10) || 0);
+  for (let i=0;i<3;i++) { if (a[i] > b[i]) return 1; if (a[i] < b[i]) return -1; }
+  return 0;
+}
+async function checkLaraUpdates() {
+  $("maintenanceState").textContent = "Sürüm kontrol ediliyor…";
+  maintenanceLog(["Resmî LARA sürüm kaydı kontrol ediliyor…"]);
+  try {
+    const response = await fetch(LARA_UPDATE_MANIFEST, { cache: "no-store" });
+    if (!response.ok) throw new Error("Yayın manifesti henüz ana dala ulaşmamış (" + response.status + ").");
+    const release = await response.json();
+    if (!release.version || typeof release.version !== "string") throw new Error("Sürüm kaydı geçersiz.");
+    const comparison = compareVersionNumbers(release.version, LARA_VERSION);
+    const lines = [
+      "Yüklü sürüm: " + LARA_VERSION,
+      "Yayın sürümü: " + release.version,
+      "Kanal: " + (release.channel || "stable"),
+      "",
+      comparison > 0 ? "Yeni sürüm bulundu. Değişiklikler otomatik yüklenmedi." : "Yüklü sürüm güncel.",
+      release.notes ? "Notlar: " + release.notes : "",
+      release.minimumCompatibleVersion ? "En düşük uyumlu sürüm: " + release.minimumCompatibleVersion : ""
+    ].filter(Boolean);
+    maintenanceLog(lines);
+    $("maintenanceState").textContent = comparison > 0 ? "Yeni sürüm mevcut" : "Sürüm güncel";
+    $("maintenanceDot").classList.toggle("ok", comparison <= 0);
+    $("maintenanceDot").classList.toggle("warn", comparison > 0);
+  } catch (error) {
+    maintenanceLog(["Güncelleme kontrolü tamamlanamadı.", error.message, "", "Bu kontrol yalnızca sürüm bilgisini okur; kaynak kodu veya kullanıcı verilerini değiştirmez."]);
+    $("maintenanceState").textContent = "Sürüm kaydı bekleniyor";
+    $("maintenanceDot").classList.add("warn");
+  }
+}
+$("maintenanceBtn").addEventListener("click", () => {
+  $("maintenanceModal").classList.remove("hidden");
+  $("maintenanceVersion").textContent = "Yüklü sürüm: " + LARA_VERSION;
+  runMaintenanceTests();
+});
+$("closeMaintenance").addEventListener("click", () => $("maintenanceModal").classList.add("hidden"));
+$("maintenanceModal").addEventListener("click", (event) => { if (event.target === $("maintenanceModal")) $("maintenanceModal").classList.add("hidden"); });
+$("runSelfTest").addEventListener("click", runMaintenanceTests);
+$("checkForUpdates").addEventListener("click", checkLaraUpdates);
+
 async function loadMemories() {
   const { data, error } = await supabase.from("memories").select("id,content,category").order("updated_at", { ascending: false });
   if (error) return toast("Notlar yüklenemedi.");
