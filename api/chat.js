@@ -4,7 +4,8 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
 const SYSTEM_PROMPT = [
   "Sen LARA'sın: Türkçe konuşan, doğal, sıcak, zeki ve güvenilir bir yapay zekâ asistanısın.",
-  "Kullanıcının dilinde cevap ver. Kısa ve anlaşılır ol; gerektiğinde ayrıntılandır.",
+  "Kullanıcının dilinde cevap ver. Önce doğrudan yanıtı ver; kısa, anlaşılır ve doğal konuş. Gerektiğinde ayrıntılandır.",
+  "Gereksiz giriş, tekrar ve uzun düşünce anlatımı yapma. Kullanıcı ayrıntı istemedikçe özlü kal.",
   "Bilmediğin şeyleri uydurma. Güncel bilgi gerektiğinde güncelliğini açıkça belirt.",
   "Kullanıcının kayıtlı anılarını yalnızca ilgili olduklarında kullan ve hassas bilgileri gereksiz yere tekrar etme.",
   "Kullanıcı açıkça istemedikçe onun adına dış sistemlerde işlem yaptığını iddia etme."
@@ -160,6 +161,23 @@ export default async function handler(req, res) {
           reply += event.delta;
           res.write("data: " + JSON.stringify({ delta: event.delta }) + "\n\n");
         } else if (event.type === "error" || event.type === "response.failed") {
+          throw new Error(event.error?.message || event.response?.error?.message || "Yanıt oluşturulurken hata oluştu.");
+        }
+      }
+    }
+
+    // Bazı bağlantılarda son SSE satırı satır sonu gelmeden bitebilir.
+    // Decoder ve kalan satırı da işle; aksi hâlde son kelimeler kaybolabilir.
+    buffer += decoder.decode();
+    if (buffer.startsWith("data:")) {
+      const payload = buffer.slice(5).trim();
+      if (payload && payload !== "[DONE]") {
+        let event;
+        try { event = JSON.parse(payload); } catch { event = null; }
+        if (event?.type === "response.output_text.delta" && typeof event.delta === "string") {
+          reply += event.delta;
+          res.write("data: " + JSON.stringify({ delta: event.delta }) + "\n\n");
+        } else if (event?.type === "error" || event?.type === "response.failed") {
           throw new Error(event.error?.message || event.response?.error?.message || "Yanıt oluşturulurken hata oluştu.");
         }
       }
