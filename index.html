@@ -227,6 +227,26 @@ function showWelcome() {
   div.innerHTML = '<div class="brand-mark">💜</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p>';
   $("chat").appendChild(div);
 }
+function instantGreeting(message) {
+  const normalized = message
+    .toLocaleLowerCase("tr-TR")
+    .replace(/[!?.,;:]+/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
+  const greetings = new Set([
+    "merhaba", "meraba", "selam", "selamlar", "slm",
+    " günaydın", "iyi günler", "iyi akşamlar", "iyi geceler",
+    "hey", "hello", "nasılsın", "naber", "iyi misin"
+  ].map((value) => value.trim()));
+  if (!greetings.has(normalized)) return null;
+  if (normalized === "günaydın") return "Günaydın kanki! 💜 Buradayım, bugün ne yapıyoruz?";
+  if (normalized === "iyi geceler") return "İyi geceler kanki. 💜 Güzelce dinlen.";
+  if (normalized === "iyi akşamlar") return "İyi akşamlar kanki! 💜 Nasıl gidiyor?";
+  if (normalized === "iyi günler") return "Sana da iyi günler kanki! 💜";
+  if (normalized === "nasılsın" || normalized === "iyi misin" || normalized === "naber") return "İyiyim kanki, buradayım. 💜 Sen nasılsın?";
+  return "Merhaba kanki! 💜 Buradayım, nasıl yardımcı olayım?";
+}
+
 function addMessage(text, role) {
   const welcome = $("chat").querySelector(".welcome");
   if (welcome) welcome.remove();
@@ -250,6 +270,42 @@ async function sendMessage() {
   input.value = "";
   input.style.height = "44px";
   addMessage(message, "user");
+
+  // Basit selamlaşmaları yapay zekâ API'sine göndermeden anında yanıtla.
+  const quickReply = instantGreeting(message);
+  if (quickReply) {
+    addMessage(quickReply, "assistant");
+    speak(quickReply);
+    try {
+      const saveUser = await supabase.from("messages").insert({
+        conversation_id: currentConversation, user_id: currentUser.id,
+        role: "user", content: message
+      });
+      if (saveUser.error) throw saveUser.error;
+      const saveAssistant = await supabase.from("messages").insert({
+        conversation_id: currentConversation, user_id: currentUser.id,
+        role: "assistant", content: quickReply
+      });
+      if (saveAssistant.error) throw saveAssistant.error;
+      if ($("currentTitle").textContent === "Yeni sohbet") {
+        const title = message.slice(0, 42);
+        await supabase.from("conversations").update({ title, updated_at: new Date().toISOString() }).eq("id", currentConversation);
+        $("currentTitle").textContent = title;
+      } else {
+        await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", currentConversation);
+      }
+      await loadConversations();
+    } catch (error) {
+      toast("Yanıt anında verildi ancak sohbet geçmişine kaydedilemedi.");
+      console.error("Quick greeting save failed:", error);
+    } finally {
+      busy = false;
+      $("sendBtn").disabled = false;
+      input.focus();
+    }
+    return;
+  }
+
   const pending = document.createElement("div");
   pending.className = "msg assistant";
   pending.innerHTML = '<div class="bubble">LARA düşünüyor…</div>';
