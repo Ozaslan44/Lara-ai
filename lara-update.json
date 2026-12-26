@@ -1,0 +1,7 @@
+{
+  "name": "LARA AI",
+  "version": "0.1.0-preview.1",
+  "channel": "preview",
+  "minimumCompatibleVersion": "0.1.0",
+  "notes": "İlk güvenli bakım merkezi, sunucu sağlık kontrolü ve sürüm denetimi."
+}
