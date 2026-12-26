@@ -23,6 +23,33 @@ function sendError(res, status, error) {
   return res.status(status).json({ error });
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function requestWithRetry(provider) {
+  const maxAttempts = provider.retry?.maxAttempts || 1;
+  const retryStatuses = provider.retry?.statuses || [];
+  let lastResponse;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    lastResponse = await provider.request();
+    if (lastResponse.ok || !retryStatuses.includes(lastResponse.status) || attempt === maxAttempts) {
+      return lastResponse;
+    }
+
+    const retryAfter = Number(lastResponse.headers.get("retry-after"));
+    const backoff = Math.min(4000, 800 * (2 ** (attempt - 1)));
+    const delay = Number.isFinite(retryAfter) && retryAfter > 0
+      ? Math.min(5000, retryAfter * 1000)
+      : backoff + Math.floor(Math.random() * 250);
+
+    console.warn("LARA provider retry:", provider.name, "status:", lastResponse.status, "attempt:", attempt, "delayMs:", delay);
+    await lastResponse.body?.cancel().catch(() => {});
+    await sleep(delay);
+  }
+
+  return lastResponse;
+}
+
 async function supabaseFetch(path, token, options = {}) {
   const response = await fetch(SUPABASE_URL + path, {
     ...options,
@@ -186,7 +213,8 @@ export default async function handler(req, res) {
             max_tokens: 1200,
             stream: true
           })
-        })
+        }),
+        retry: { maxAttempts: 3, statuses: [503] }
       });
     }
 
@@ -196,7 +224,7 @@ export default async function handler(req, res) {
 
     for (const provider of providers) {
       try {
-        const providerResponse = await provider.request();
+        const providerResponse = await requestWithRetry(provider);
         if (!providerResponse.ok) {
           const errorData = await providerResponse.json().catch(() => ({}));
           const detail = errorData.error?.message || errorData.message || JSON.stringify(errorData) || ("HTTP " + providerResponse.status);
@@ -268,7 +296,10 @@ export default async function handler(req, res) {
     if (!reply.trim()) {
       const error = lastProviderError || new Error("Kullanılabilir yapay zekâ sağlayıcısı bulunamadı.");
       if (error.status === 429 || /rate limit|quota|limit reached/i.test(error.message)) {
-        throw new Error("Ana yapay zekâ kotası doldu ve yedek sağlayıcılar da yanıt veremedi. Gemini API anahtarını ve sağlayıcı limitlerini kontrol et.");
+        throw new Error("Ana yapay zekâ kotası doldu ve yedek sağlayıcılar da yanıt veremedi. Lütfen biraz sonra tekrar dene.");
+      }
+      if (error.status === 503) {
+        throw new Error("Yapay zekâ servisleri şu anda yoğun. LARA kısa süre içinde yeniden denenebilir; lütfen biraz sonra tekrar gönder.");
       }
       throw error;
     }
