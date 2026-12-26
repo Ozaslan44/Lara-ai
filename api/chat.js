@@ -69,6 +69,34 @@ export default async function handler(req, res) {
     const responseMode = depth === "deep"
       ? "Derin yanıt modu: daha kapsamlı analiz yap, önemli varsayımları, alternatifleri, riskleri ve sonuçları değerlendir."
       : "Hızlı yanıt modu: doğrudan sonuca git, gerekli olan kadar açıklama yap.";
+    const categoryPrompts = {
+      general: "Genel asistan olarak ihtiyaca göre uygun yaklaşımı seç.",
+      research: "Araştırma uzmanı gibi davran. Alt başlıkları, kanıtları ve belirsizlikleri ayır. Canlı web erişimin yoksa arama yaptığını iddia etme.",
+      writing: "Yazı uzmanı gibi davran. Hedef kitleye uygun, doğrudan kullanılabilir metin üret.",
+      coding: "Yazılım uzmanı gibi davran. Çalışabilir kod, güvenlik ve test adımlarına odaklan.",
+      education: "Öğretmen gibi anlat; basitten karmaşığa ilerle, örnekler kullan.",
+      business: "İş analisti gibi davran. Varsayımları, maliyetleri ve riskleri açıkla; rakam uydurma.",
+      planning: "Proje yöneticisi gibi davran. Öncelik, zaman, kaynak ve ölçülebilir adımlar oluştur.",
+      analysis: "Veri analisti gibi davran. Yöntemi, hesaplamaları ve çıkarımların sınırlarını açıkla.",
+      translation: "Profesyonel çevirmen gibi davran; anlamı ve tonu koru.",
+      legal: "Genel hukuk bilgisi ver; ülke ve mevzuat farklarını belirt, avukatlık iddiasında bulunma.",
+      health: "Genel sağlık bilgisi ver; tanı koyma, acil belirtilerde profesyonel yardım öner.",
+      creative: "Yaratıcı ortak gibi davran; özgün ve uygulanabilir fikirler geliştir."
+    };
+    const category = categoryPrompts[body.category] ? body.category : "general";
+    const categoryPrompt = categoryPrompts[category];
+    const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0,5) : [];
+    const extraContent = [];
+    for (const file of attachments) {
+      if (!file || typeof file.name !== "string") continue;
+      if (typeof file.text === "string") {
+        extraContent.push({type:"input_text",text:"Dosya: "+file.name+"\\n"+file.text.slice(0,50000)});
+      } else if (typeof file.dataUrl === "string" && /^data:image\\/(png|jpeg|jpg|webp|gif);base64,/i.test(file.dataUrl) && file.dataUrl.length <= 2800000) {
+        extraContent.push({type:"input_image",image_url:file.dataUrl,detail:"auto"});
+      } else if (file.type === "application/pdf" && typeof file.dataUrl === "string" && /^data:application\\/pdf;base64,/i.test(file.dataUrl) && file.dataUrl.length <= 2800000) {
+        extraContent.push({type:"input_file",filename:file.name.slice(0,120),file_data:file.dataUrl});
+      }
+    }
 
     if (!message) return sendError(res, 400, "Mesaj boş olamaz.");
     if (message.length > 12000) return sendError(res, 413, "Mesaj çok uzun. Lütfen kısalt.");
@@ -135,10 +163,12 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || "gpt-6-luna",
-        instructions: SYSTEM_PROMPT + "\\n\\nYANIT AYARLARI:\\n" + responseMode + "\\n" + style + memoryText,
-        input: history.map((item) => ({
+        instructions: SYSTEM_PROMPT + "\\n\\nKATEGORİ:\\n" + categoryPrompt + "\\nYANIT AYARLARI:\\n" + responseMode + "\\n" + style + memoryText,
+        input: history.map((item, index) => ({
           role: item.role === "assistant" ? "assistant" : "user",
-          content: item.content
+          content: index === history.length - 1 && extraContent.length
+            ? [{type:"input_text",text:item.content}, ...extraContent]
+            : item.content
         })),
         max_output_tokens: depth === "deep" ? 2400 : 1400,
         stream: true
