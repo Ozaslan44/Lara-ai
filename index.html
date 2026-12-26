@@ -382,12 +382,40 @@ $("message").addEventListener("input", (event) => {
   event.target.style.height = "44px";
   event.target.style.height = Math.min(event.target.scrollHeight, 150) + "px";
 });
+function cleanTextForSpeech(text) {
+  return String(text || "")
+    // Remove fenced code blocks and inline code before speaking.
+    .replace(/```[\s\S]*?```/g, " Kod bloğu. ")
+    .replace(/`([^`]+)`/g, "$1")
+    // Markdown links: speak their visible label, not the URL.
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    // Remove Markdown heading, quote, list and emphasis markers.
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/^\s*>\s?/gm, "")
+    .replace(/^\s*[-*+]\s+/gm, "")
+    .replace(/^\s*\d+[.)]\s+/gm, "")
+    .replace(/\*\*(.*?)\*\*/gs, "$1")
+    .replace(/__(.*?)__/gs, "$1")
+    .replace(/\*(.*?)\*/gs, "$1")
+    .replace(/_(.*?)_/gs, "$1")
+    .replace(/~~(.*?)~~/gs, "$1")
+    // Strip emoji and pictographic symbols so they are not read aloud by Android TTS.
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, " ")
+    .replace(/[\t ]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
 function speak(text) {
   if (!("speechSynthesis" in window)) return;
+  const spokenText = cleanTextForSpeech(text);
+  if (!spokenText) return;
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
+  const utterance = new SpeechSynthesisUtterance(spokenText);
   utterance.lang = "tr-TR";
   utterance.rate = 1;
+  const voices = window.speechSynthesis.getVoices();
+  const turkishVoice = voices.find((voice) => voice.lang.toLowerCase().startsWith("tr"));
+  if (turkishVoice) utterance.voice = turkishVoice;
   window.speechSynthesis.speak(utterance);
 }
 $("micBtn").addEventListener("click", async () => {
