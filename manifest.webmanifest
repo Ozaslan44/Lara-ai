@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "LARA AI",
+  "name": "LARA",
   "short_name": "LARA",
-  "description": "Kişisel yapay zekâ asistanın",
+  "description": "LARA, Türkçe yapay zekâ asistanın. Sohbet et, üret ve keşfet.",
   "lang": "tr",
   "start_url": "/",
   "scope": "/",
