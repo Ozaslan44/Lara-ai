@@ -199,7 +199,7 @@ export default async function handler(req, res) {
         const providerResponse = await provider.request();
         if (!providerResponse.ok) {
           const errorData = await providerResponse.json().catch(() => ({}));
-          const detail = errorData.error?.message || ("HTTP " + providerResponse.status);
+          const detail = errorData.error?.message || errorData.message || JSON.stringify(errorData) || ("HTTP " + providerResponse.status);
           const providerError = new Error(provider.name + ": " + detail);
           providerError.status = providerResponse.status;
           throw providerError;
