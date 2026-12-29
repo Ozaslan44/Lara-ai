@@ -75,6 +75,18 @@ input:focus,textarea:focus{border-color:var(--purple)}
 .modal-card h3{margin-top:0}
 .memory-row{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:10px 0}
 .memory-row p{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Ücretsiz reklam atölyesi */
+.ad-modal-card{width:min(100%,760px);max-height:92dvh;overflow:auto}
+.ad-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ad-field{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}
+.ad-output{white-space:pre-wrap;overflow-wrap:anywhere;background:#120f1e;border:1px solid var(--line);border-radius:12px;padding:14px;max-height:38vh;overflow:auto;font-size:13px}
+.ad-photo{width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:#120f1e;margin-top:8px}
+.ad-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ad-actions button{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:var(--panel2);color:white}
+.ad-actions .primary{background:var(--purple);color:#160d20;border:0}
+@media(max-width:600px){.ad-grid{grid-template-columns:1fr}.ad-modal-card{padding:15px}}
+
 @media(max-width:720px){
 #app{grid-template-columns:1fr}
 .sidebar{display:none}
@@ -114,7 +126,7 @@ input:focus,textarea:focus{border-color:var(--purple)}
     </div>
   </aside>
   <main class="main">
-    <header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button id="mobileHistory" class="icon-btn" title="Sohbet geçmişi">☰</button><strong id="currentTitle">Yeni sohbet</strong></div><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlar">✎</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
+    <header class="topbar"><div style="display:flex;align-items:center;gap:8px"><button id="mobileHistory" class="icon-btn" title="Sohbet geçmişi">☰</button><strong id="currentTitle">Yeni sohbet</strong></div><div style="display:flex;gap:8px"><button id="mobileMemories" class="icon-btn" title="Notlar">✎</button><button id="adStudioBtn" class="icon-btn" title="Reklam stüdyosu">🎬 Reklam</button><button id="mobileNewChat" class="icon-btn" title="Yeni sohbet">＋</button></div></header>
     <div id="chat" aria-live="polite">
       <div class="welcome"><div class="brand-mark">💜</div><h2>Merhaba, ben LARA.</h2><p>Bugün birlikte neyi çözüyoruz?</p></div>
     </div>
@@ -132,6 +144,29 @@ input:focus,textarea:focus{border-color:var(--purple)}
     <div id="memoryList"></div>
   </div>
 </div>
+
+<div id="adStudioModal" class="modal hidden">
+  <div class="modal-card ad-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3>🎬 LARA Reklam Atölyesi</h3><button id="closeAdStudio" class="icon-btn" type="button">✕</button></div>
+    <p class="muted">Ücretsiz taslak modu: Ürün fotoğrafından reklam senaryosu, sahne planı ve video üretim promptu hazırlar. Bu sürüm MP4 render etmez ve ücretli video servisine bağlanmaz.</p>
+    <form id="adStudioForm">
+      <div class="ad-grid">
+        <div><label class="ad-field" for="adProduct">Ürün / marka adı</label><input id="adProduct" required maxlength="100" placeholder="Örn. Cam saklama kabı"></div>
+        <div><label class="ad-field" for="adFormat">Reklam türü</label><select id="adFormat" style="width:100%;background:#120f1e;color:white;border:1px solid var(--line);border-radius:12px;padding:13px"><option value="/tvc-ads">/tvc-ads · Sinematik reklam</option><option value="/try-on">/try-on · Modelli tanıtım</option><option value="/unboxing">/unboxing · Kutu açılımı</option><option value="/ugc-ad">/ugc-ad · UGC reklamı</option></select></div>
+      </div>
+      <label class="ad-field" for="adBenefits">Ürünün özellikleri / faydaları</label><textarea id="adBenefits" rows="2" maxlength="500" placeholder="Örn. dayanıklı, kolay temizlenir, 3 farklı boy..."></textarea>
+      <div class="ad-grid">
+        <div><label class="ad-field" for="adAudience">Hedef kitle</label><input id="adAudience" maxlength="120" placeholder="Örn. evini düzenleyenler"></div>
+        <div><label class="ad-field" for="adCta">Çağrı / kapanış</label><input id="adCta" maxlength="120" placeholder="Örn. Hemen keşfet"></div>
+      </div>
+      <label class="ad-field" for="adPhoto">Ürün fotoğrafı (isteğe bağlı)</label><input id="adPhoto" type="file" accept="image/*">
+      <img id="adPhotoPreview" class="ad-photo hidden" alt="Yüklenen ürün fotoğrafı önizlemesi">
+      <div class="ad-actions"><button class="primary" type="submit">Senaryo ve sahneleri oluştur</button></div>
+    </form>
+    <div id="adResultWrap" class="hidden" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>Reklam taslağın</strong><span class="muted" style="font-size:12px">Yerel ücretsiz mod</span></div><pre id="adResult" class="ad-output"></pre><div class="ad-actions"><button id="copyAdResult" type="button">Metni kopyala</button><button id="downloadAdResult" type="button">.txt indir</button><button id="sendAdToChat" class="primary" type="button">LARA sohbetine aktar</button></div></div>
+  </div>
+</div>
+
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm";
 
@@ -530,6 +565,106 @@ $("memoryForm").addEventListener("submit", async (event) => {
   await loadMemories();
   toast("Notun kaydedildi.");
 });
+
+const adFormatNames = {
+  "/tvc-ads": "Sinematik reklam filmi",
+  "/try-on": "Modelli ürün tanıtımı",
+  "/unboxing": "Gerçekçi kutu açılımı",
+  "/ugc-ad": "UGC tarzı ürün tanıtımı"
+};
+let latestAdDraft = "";
+let adPhotoDataUrl = "";
+$("adStudioBtn").addEventListener("click", () => $("adStudioModal").classList.remove("hidden"));
+$("closeAdStudio").addEventListener("click", () => $("adStudioModal").classList.add("hidden"));
+$("adPhoto").addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  adPhotoDataUrl = "";
+  if (!file) { $("adPhotoPreview").classList.add("hidden"); return; }
+  if (!file.type.startsWith("image/")) { toast("Lütfen bir görsel dosyası seç."); event.target.value = ""; return; }
+  if (file.size > 8 * 1024 * 1024) { toast("Fotoğraf en fazla 8 MB olabilir."); event.target.value = ""; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    adPhotoDataUrl = String(reader.result || "");
+    $("adPhotoPreview").src = adPhotoDataUrl;
+    $("adPhotoPreview").classList.remove("hidden");
+  };
+  reader.readAsDataURL(file);
+});
+$("adStudioForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const product = $("adProduct").value.trim();
+  const format = $("adFormat").value;
+  const benefits = $("adBenefits").value.trim() || "Ürünün gerçek kullanımını, tasarımını ve en güçlü faydasını net biçimde göster.";
+  const audience = $("adAudience").value.trim() || "ürünle ilgilenebilecek genel tüketici kitlesi";
+  const cta = $("adCta").value.trim() || "Şimdi keşfet";
+  const plans = {
+    "/tvc-ads": [
+      ["0–3 sn | Açılış", "Ürünün karanlık fondan yumuşak sinematik ışıkla ortaya çıkışı. Makro detay ve yavaş kamera yaklaşması.", "Bazen farkı yaratan, en küçük detaydır."],
+      ["3–7 sn | İhtiyaç", "Hedef kitlenin yaşadığı günlük sorunu kısa, estetik bir görüntüyle göster.", "Günlük hayatı kolaylaştıran bir çözüm."],
+      ["7–13 sn | Ürün", "Ürünü temiz arka plan üzerinde 360 dereceye yakın kontrollü kamera hareketiyle göster. Gerçekçi malzeme ve ölçüleri koru.", benefits],
+      ["13–18 sn | Kullanım", "Ürünün gerçek kullanımını, doğal ışıkta ve inandırıcı bir ortamda göster.", "Tasarımdan kullanıma, her ayrıntıda işlev."],
+      ["18–22 sn | Kapanış", "Ürün ve marka kadrajda sabitlenir; sade logo alanı ve çağrı metni görünür.", cta]
+    ],
+    "/try-on": [
+      ["0–3 sn | Model", "Ürünü kullanan yetişkin bir model doğal ve sade bir ortamda kadraja girer. Ürünün şekli ve rengi değişmesin.", "Tarzını ve kullanımını yakından gör."],
+      ["3–8 sn | İlk görünüm", "Model ürünü önden ve yandan gösterir; kamera orta plan ve detay çekimleri arasında geçiş yapar.", benefits],
+      ["8–14 sn | Hareket", "Model doğal biçimde hareket ederek ürünün farklı açılardan görünmesini sağlar. Yapay vücut veya ürün deformasyonu olmasın.", "Gerçek kullanım, net detaylar."],
+      ["14–18 sn | Detay", "Dikiş, doku, yüzey veya ürüne özgü önemli ayrıntıların yakın planı.", benefits],
+      ["18–22 sn | Kapanış", "Model ürünü son kez gösterir; ürün adı ve çağrı metni ekranda belirir.", cta]
+    ],
+    "/unboxing": [
+      ["0–3 sn | Paket", "Kapalı kargo kutusu temiz bir masa üzerinde. Kamera üstten yavaşça yaklaşır.", "Paket geldi. İçinden ne çıkacak?"],
+      ["3–7 sn | Açılış", "Eller kutuyu gerçekçi biçimde açar; ambalaj ve koruyucu malzemeler doğal hareket eder.", "İlk izlenim her şeydir."],
+      ["7–12 sn | İlk bakış", "Ürün kutudan dikkatlice çıkarılır. Ürünün rengi, biçimi ve logosu referans fotoğrafa sadık kalır.", "İşte karşınızda: " + product + "."],
+      ["12–17 sn | Yakın plan", "Ürünün yüzeyi, parçaları ve öne çıkan özellikleri yakın çekimle gösterilir.", benefits],
+      ["17–22 sn | Son görünüm", "Ürün tüm parçalarıyla masada düzenli biçimde sergilenir.", cta]
+    ],
+    "/ugc-ad": [
+      ["0–3 sn | Kanca", "Telefon kamerasıyla çekilmiş doğal bir selfie videosu hissi. İçerik üreticisi doğrudan kameraya konuşur.", "Bunu keşfettiğimden beri günlük rutinim değişti!"],
+      ["3–8 sn | Ürün", "İçerik üreticisi ürünü kameraya yaklaştırıp kısa bir genel görünüm sunar.", "Bugün size " + product + " ürününü göstereceğim."],
+      ["8–14 sn | Deneyim", "Ürün gerçek kullanım ortamında gösterilir. Abartılı sonuç, sahte yorum veya doğrulanmamış iddia kullanma.", benefits],
+      ["14–18 sn | Detay", "Telefon kamerasıyla çekilmiş doğal yakın planlar ve kullanım ayrıntıları.", "En sevdiğim tarafı bu detaylar."],
+      ["18–22 sn | Çağrı", "İçerik üreticisi kameraya dönerek kısa ve samimi kapanış yapar.", cta]
+    ]
+  };
+  const scenes = plans[format];
+  const lines = [
+    "LARA AI | REKLAM TASLAĞI",
+    "Tür: " + adFormatNames[format] + " (" + format + ")",
+    "Ürün: " + product,
+    "Hedef kitle: " + audience,
+    "Süre: yaklaşık 22 saniye | Format: dikey 9:16 | Stil: gerçekçi, ürün sadakati yüksek",
+    "Referans fotoğrafı: " + (adPhotoDataUrl ? "Kullanıcı tarafından yüklendi; üretimde referans olarak kullanılmalı." : "Yüklenmedi."),
+    "",
+    "GENEL ÜRETİM TALİMATI",
+    "Ürünün tasarımını, rengini, logosunu ve oranlarını değiştirme. Gerçek dışı özellik, sertifika, fiyat veya kullanıcı yorumu uydurma. Akıcı kamera hareketi, doğal ışık, tutarlı sahne devamlılığı ve temiz ses kullan. Ekran yazılarını kurgu aşamasında ekle.",
+    "",
+    "SAHNE PLANI"
+  ];
+  scenes.forEach((scene, i) => lines.push("", (i + 1) + ". " + scene[0], "Görüntü: " + scene[1], "Ses / konuşma: " + scene[2]));
+  lines.push("", "SON EKRAN", product + " | " + cta, "", "PAYLAŞIM METNİ", product + " için kısa tanıtım. " + benefits + " " + cta + ".", "", "NOT: Bu çıktı senaryo ve video üretim promptudur; bu ücretsiz sürüm video dosyası render etmez.");
+  latestAdDraft = lines.join("\n");
+  $("adResult").textContent = latestAdDraft;
+  $("adResultWrap").classList.remove("hidden");
+});
+$("copyAdResult").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(latestAdDraft); toast("Reklam taslağı kopyalandı."); }
+  catch { toast("Kopyalama engellendi; metni seçip kopyalayabilirsin."); }
+});
+$("downloadAdResult").addEventListener("click", () => {
+  const blob = new Blob([latestAdDraft], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "lara-reklam-taslagi.txt"; a.click();
+  URL.revokeObjectURL(url);
+});
+$("sendAdToChat").addEventListener("click", () => {
+  $("adStudioModal").classList.add("hidden");
+  $("message").value = "Hazırladığım reklam taslağını geliştir ve çekim planına dönüştür:\n\n" + latestAdDraft;
+  $("message").dispatchEvent(new Event("input"));
+  $("message").focus();
+});
+
 $("logoutBtn").addEventListener("click", async () => {
   await supabase.auth.signOut();
   currentUser = null;
